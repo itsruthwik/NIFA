@@ -3,32 +3,36 @@ ASK USER BEFORE EDITING THIS FILE.
 ## The project in one line
 Which crossbar size $R \times C$ makes the best NL-DPE (crossbar + ACAM) FPGA hard block for FC layers and one head
 of textbook attention, and how NL-DPE compares with DSP-based heads and with Azure-Lily; for a paper. Owned by
-Ruthwik since 2026-12-14 (taken over from a collaborator whose folders, `/mnt/vault0/jiajunh5/...`, are not
-maintained: never depend on them).
+Ruthwik since 2026-12-14 (taken over from a collaborator whose folders on the shared machine are not maintained:
+never depend on them).
 
 ## Layout
-- `rtl/` the head's RTL: twins `sim/` (behavioral `dpe`) and `vtr/` (bare `dpe`), `tb/`, `oracle/`, `spec/`, `tools/`.
-- `sim/` the simulator (`core.py`, `kernel.py`, `schedule.py`, `tests/`); `sim/legacy/` the RTL-exact one behind the
-  published results.
-- `dse/` `space.py` (sizes and shapes, shared), `vtr/` (arch XMLs and the VTR flow, shared), `smoke.sh`, `stage1/`
-  (scripts, `docs/experiment.md`), `stage2/`, `results/stage1|stage2/`.
-- `dsp_study/` the side study (`README.md`, `scripts/`, `tb/`, `dpe|dsp|hybrid/`, `results/`).
-- `atlas/` ATLAS (`itsruthwik/atlas`); `jojo-track/` the tracker; `work/` runs and logs, gitignored.
-- `local/` gitignored, never committed: data that must not be in git and files taken out of it, at their old
-  repository paths. `local/dsp_study/` holds the BERT-Large ACAM data that `dsp_study/acam_dt.py` reads (its three
-  tests SKIP without it); `local/sim/gemm.py` (dead stub), `local/sim/legacy/demo.ipynb`, `local/dsp_study/image.png`.
-  A fresh clone has no `local/`: copy it from the owner's machine when needed.
+- `core/` the NL-DPE block: `rtl/` (`dpe_nldpe.v` behavioral, `dpe_blackbox.v` the VTR port contract), `spec/xbar.md`,
+  `oracle/`, `tb/gen_cases.py`, `model/` (the RTL-exact behavior model: `framework/`, `models/`, `platform/`, `tests/`,
+  `f2_check.py`), `space.py` (crossbar sizes and workload shapes, defined once).
+- `vtr/` `arch/` (one arch XML per size, from `gen_arch.py`), `clock.sdc`, the flow (`smoke.py`, `vtr_dse.py`,
+  `dse_resume.py`, `dse_watch.py`, `run_vtr.py`); runs write under `work/vtr/`; needs `VTR_ROOT`.
+- `sim/` the Python simulator (`core.py`, `kernel.py`, `schedule.py`, `utils.py`, `tests/`).
+- `rtl/` the modules built on the block: twins `sim/` and `vtr/`, `tb/`, `oracle/`, `spec/`, `tools/` (the gates).
+- `checks.sh` every fast gate (no VTR, no RTL simulation). Imports are package paths from the repository root.
+- `atlas/` ATLAS (`itsruthwik/atlas`); `jojo-track/` the tracker; `work/` runs and logs, `runs/` scratch, both
+  gitignored.
+- `local/` gitignored, never committed: data that must not be in git and work taken out of it, at their old
+  repository paths. `local/dse/` (the crossbar-size DSE: `stage1/` with `docs/experiment.md`, `stage2/`) and
+  `local/dsp_study/` (the DSP comparison study, with the BERT-Large ACAM data `acam_dt.py` reads); neither is
+  updated to the current layout. Also `local/sim/gemm.py`, `local/sim/legacy/demo.ipynb`,
+  `local/legacy-instructions.md` (the collaborator's working rules). A fresh clone has no `local/`: copy it from the
+  owner's machine when needed.
 
 ## Working conventions
 
-- **Project context:** `local/project/` contains the product definition, tech stack, workflow and style guides.
-- **Work tracking:** `jojo-track/idea.md` holds the project's threads and their state; `jojo-track/tracker.md` is the master list; `planner.md` holds the backlog. Each item under `open/` or `archive/` contains `plan.md` (goal, scope, steps) and `status.md` (newest-first log).
+- **Work tracking:** `jojo-track/idea.md` holds the project's threads and their state; `jojo-track/tracker.md` is the master list; `jojo-track/planner.md` holds the backlog. Each item under `jojo-track/open/` or `jojo-track/archive/` contains `plan.md` (goal, scope, steps) and `status.md` (newest-first log).
 - **Plan maintenance:** Keep step markers current (`[ ]` → `[~]` → `[x]`). Record plan changes and their rationale in `status.md`.
 
 ### Task and phase logic
 
 - All references to "Items", "Tracks", "Phases", "Tasks", and "Verification Protocols" belong to the
-  local jojo-track workflow (`jojo-track/` plus [local-docs/project/workflow.md](local-docs/project/workflow.md)).
+  local jojo-track workflow (`jojo-track/README.md`).
 - These concepts MUST NOT appear in git commits, public documentation, or architectural descriptions.
 - `plan.md` and `status.md` under `jojo-track/` are local orchestration artifacts.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""testArea.py — the crossbar tile (core/model/platform/area.py; dse/stage1/docs/experiment.md §5.1, user 2026-10-22).
+"""testArea.py — the crossbar tile (core/model/platform/area.py; local/dse/stage1/docs/experiment.md §5.1, user 2026-10-22).
 
   shape      tileShape at its edges: pins exactly on a multiple of 60 (H = k, not k + 1) and one over (k + 1); an area
              of exactly k columns (W = k) and one MWTA over (k + 1); the larger pin side sets H (the outputs when

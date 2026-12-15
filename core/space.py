@@ -1,4 +1,4 @@
-"""space.py — the DSE's design space (dse/stage1/docs/experiment.md §2–§3, App. A), defined once: the nine crossbar configs
+"""space.py — the DSE's design space (local/dse/stage1/docs/experiment.md §2–§3, App. A), defined once: the nine crossbar configs
 (R, C), the six attention shapes (name, n tokens, d_model, d per head) and the four FC shapes (M, K, N). The row
 builders, the VTR driver, the breakdown, the head-parameter gate, the architecture page and the simulator tests import
 it from here.

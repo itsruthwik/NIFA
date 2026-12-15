@@ -1,4 +1,4 @@
-"""area.py — area and Fmax pricing (core/model/simulator.md §4.7, dse/stage1/docs/experiment.md §5).
+"""area.py — area and Fmax pricing (core/model/simulator.md §4.7, local/dse/stage1/docs/experiment.md §5).
 
 Crossbars are exact: count x the crossbar tile's footprint. The footprint follows the row-parallel rule of
 experiment.md §5.1 (user, 2026-10-22; constants in nl_dpe_tile.json): the height from the pins (R + 7 in, C + 5 out,

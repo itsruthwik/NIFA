@@ -34,7 +34,7 @@
     "total_softmax_lanes": 16
   },
   "footprint": {
-    "note": "the crossbar tile (dse/stage1/docs/experiment.md §5.1): the height from the pins (R + control in, C + status out, 60 per tile row), the width from the logic plus COFFE's local input crossbar for R + 7 inputs (coffe_flow_22nm/sweep_summary_full.csv, total_um2); no DAC (user, 2026-10-27)",
+    "note": "the crossbar tile (local/dse/stage1/docs/experiment.md §5.1): the height from the pins (R + control in, C + status out, 60 per tile row), the width from the logic plus COFFE's local input crossbar for R + 7 inputs (coffe_flow_22nm/sweep_summary_full.csv, total_um2); no DAC (user, 2026-10-27)",
     "control_pins": 7, "status_pins": 5,
     "local_crossbar_um2": {
       "64": 221.171477274, 

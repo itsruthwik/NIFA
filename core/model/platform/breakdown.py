@@ -1,4 +1,4 @@
-"""breakdown.py — what a run's time, energy and area are made of (dse/stage1/docs/experiment.md §9; LEDGER item 19 S-a).
+"""breakdown.py — what a run's time, energy and area are made of (local/dse/stage1/docs/experiment.md §9).
 
   latencyByPhase    the head's cycles split at the end of the projection stream (the last output word of a gemm-role
                     instance): the projections' share and the core that follows

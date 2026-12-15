@@ -162,7 +162,7 @@ plain comparison.
                  |
  engine:     runs ready steps until every process is done  ->  Report (cycles, events, values, counts, resources, basis)
                  |
- platform:   configs, prices (energy), area model (crossbars exact + CLB / memory fitted from VTR)  ->  dse/
+ platform:   configs, prices (energy), area model (crossbars exact + CLB / memory fitted from VTR)  ->  DSE rows
 ```
 
 ### 4.2 The crossbar primitive (`Crossbar`, `CrossbarGroup`)

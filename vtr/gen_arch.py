@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gen_arch.py — the row-parallel arch XMLs (dse/stage1/docs/experiment.md §2.1, §5.1; user, 2026-10-22) in vtr/arch/.
+"""gen_arch.py — the row-parallel arch XMLs (local/dse/stage1/docs/experiment.md §2.1, §5.1; user, 2026-10-22) in vtr/arch/.
 
 The template is vtr/arch/nl_dpe_128x64_auto.xml, itself a row-parallel XML: the others differ from it only in the wc
 tile and the wc pb_type (v2's XMLs, the original template, left the tree on 2026-10-23, user: one vtr/arch/). One file

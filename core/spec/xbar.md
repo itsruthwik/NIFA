@@ -53,7 +53,7 @@ $$
 | `clk`, `reset` | 1 each | in | |
 
 So a crossbar has $R + 7$ input pins and $C + 5$ output pins besides the clock and reset. These are the pins of the
-row-parallel tile (`dse/stage1/docs/experiment.md` §5.1).
+row-parallel tile (`local/dse/stage1/docs/experiment.md` §5.1).
 
 **Weights** are preloaded, never strobed (`PLAN.md` R8). The testbench writes every `weights[r·C + c]` and `mode_q`
 through the hierarchy after each reset. The strobe path (`load_input_reg`, weight byte on `data_in[7:0]`) exists only
@@ -127,7 +127,7 @@ The model's closed form, used by its tests, is:
   the port is $R$ bits in and $C$ bits out per cycle, so a pass moves $P$ planes of the rows in use in and $P$ planes
   of every column out, priced per bit (`nl_dpe.json` `port`: the block-RAM access price per bit of its 40-bit port,
   0.0495 / 40 pJ, so the term is continuous with the pre-bit-plane 40-bit words without their rounding).
-- **Area:** the row-parallel tile (`dse/stage1/docs/experiment.md` §5.1): the height from the $R + 7$ / $C + 5$ pins, the width
+- **Area:** the row-parallel tile (`local/dse/stage1/docs/experiment.md` §5.1): the height from the $R + 7$ / $C + 5$ pins, the width
   from the logic plus COFFE's local input crossbar.
 
 ## 7 Gates

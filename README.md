@@ -10,10 +10,10 @@ Azure-Lily?
 | `vtr/` | the FPGA architectures with the block, and the VTR flow. `vtr/README.md` |
 | `sim/` | the Python simulator: a light cost model of workloads on crossbar fabrics. `sim/README.md` |
 | `rtl/` | the modules built on the block (GEMM, DIMM, online softmax, accumulator, the attention head), with their testbenches, specs and gates. `rtl/README.md` |
-| `dse/`, `dsp_study/` | the crossbar-size DSE and the DSP comparison study; not maintained at present (their scripts predate this layout) |
 | `atlas/` | the ATLAS compilation flow (`itsruthwik/atlas`, branch `Max`), a submodule |
 | `jojo-track/` | the project tracker, a submodule |
 | `work/` | runs and logs; never committed |
+| `local/` | not in git: data that must not be in git, and work taken out of it (the crossbar-size DSE `local/dse/`, the DSP comparison study `local/dsp_study/`); copied from the owner's machine when needed |
 
 ## Environment
 
