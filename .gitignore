@@ -2,3 +2,5 @@ work/
 __pycache__/
 .claude/
 *.vcd
+local/
+local/

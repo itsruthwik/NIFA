@@ -1,6 +1,6 @@
 # dse/results/stage2
 
-Stage 2's tables, plots and results page. `dse/stage2/PLAN.md` lists them step by step.
+Stage 2's tables, plots and results page. The stage-2 plan (archived in `jojo-track/archive/legacy-records/files/dse/stage2/PLAN.md`) lists them step by step.
 
 | File | Step | What it holds |
 |---|---|---|

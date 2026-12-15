@@ -16,8 +16,9 @@ from pathlib import Path
 import numpy as np
 
 STUDY = Path(__file__).resolve().parent
-ZIP = STUDY / "bert.encoder.layer.0.attention.self.matmul1.acam_exp.zip"
-PARAMS = STUDY / "params.txt"
+DATA = STUDY.parent / "local" / "dsp_study"                     # not in git: local/ is ignored (BERT-Large ACAM data)
+ZIP = DATA / "bert.encoder.layer.0.attention.self.matmul1.acam_exp.zip"
+PARAMS = DATA / "params.txt"
 
 
 def params(path, layer):

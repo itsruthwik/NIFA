@@ -1,5 +1,8 @@
 # DSP vs DPE — one attention head, three implementations
 
+The plan and decision log `exp.md` (decisions D1–D50, cited below and in the code), `design_notes.md` and the two
+`full_precision/PLAN.md` files are archived in `jojo-track/archive/legacy-records/files/dsp_study/`.
+
 The side study behind one of the paper's primary results: the same attention head, and each of its blocks, built three
 ways on one FPGA and compared on resources, Fmax and cycles. **DPE-based** = CLB + NL-DPE crossbars, the stage-1 RTL
 as it is. **DSP-based** = CLB + DSPs (`int_sop_4`), EXP and LOG as CLB tables. **Hybrid** = crossbars where weights are
@@ -94,7 +97,7 @@ dpe/ dsp/ hybrid/   the RTL, one file per block: <variant>/<block>.v (proj, dimm
                     proj.v of dpe/, dimm.v and softmax.v of dsp/ (2026-11-16; scripts/check_modules.py checks it)
 dsp/full_precision/ hybrid/full_precision/
                     the second RTL of the DSP-only and of the Hybrid head, with the precision of exp.md D39 (D40):
-                    the same five files, a PLAN.md, the driver run.py (ref | sim | vtr | table), and in dsp/: ref.py
+                    the same five files, the driver run.py (ref | sim | vtr | table), and in dsp/: ref.py
                     (the expected values) and tb/ (the testbenches and the DSP simulation models). The files of
                     dsp/ and hybrid/ are the heads of the page and do not change
 arch/               nl_dpe_128x64_auto_both.xml (the study's FPGA; scripts/arch.py derives any RxC) and clock.sdc
@@ -115,7 +118,6 @@ results/            the final numbers and the page; results/README.md lists each
 model_utils/        not tracked: hf/ (the models and datasets from Hugging Face) and heads/ (the recorded heads, <model>_n<n>.npz; D45)
 work/               not tracked: work/vtr_run/ (the VTR builds of scripts/build.py), work/runs/ (cycle records), work/tb/ (checker cases),
                     work/tmp/
-design_notes.md     the design note of the output projection (2026-11-13)
 ```
 
 Rules of the RTL files:
@@ -211,7 +213,7 @@ generator, elaboration, the flow), `sim/legacy` (the DPE cycles), `rtl/sim` (the
 | 9 | the three heads with output projection: the DSP-only head, and the DPE-based and Hybrid heads at six crossbars, each at six $d_{model}$ and $n$ = 128 to 2048 (`exp.md` sections 3 to 10) | done 2026-11-20: 78 points, three seeds each at $n = 2048$; results in `exp.md` section 10, `results/attention_sweep.csv` and the page `results/dpe_vs_dsp.html` |
 | 10 | the full-precision RTL of the DSP-only and the Hybrid head (`dsp/full_precision/`, `hybrid/full_precision/`; `exp.md` D40) | RTL, references and checks done 2026-11-24 (each kernel, the core and the two heads at $d_{model}$ 128, $n$ 128 match the integer model of `precision_bounds.py`); the 6 builds of 2026-11-25 are valid (ADP 1.4 to 2.5 times today's; `dsp/full_precision/PLAN.md` section 10) |
 | 11 | the accuracy of the 5 head implementations against a float64 attention (`accuracy.py`, `tb/test_accuracy.py`; `exp.md` D41, D43) | the flow of D43 (2026-11-27: the ACAM in its real form, the same 8-bit inputs, calibration, SQNR): on the real weights and inputs of the 6 source models (D45, 2026-11-28: head 0 of layer 0, $n$ to 2048 with joined inputs above the native length, 8 runs, crossbars $128 \times 64$ and $512 \times 256$), the errors of `dpe`, `dsp-draft` and `hybrid-draft` are within a factor of 2 at 27 of 28 shapes at $128 \times 64$ and 21 of 28 at $512 \times 256$; page `results/accuracy.html` (D44) |
-| 12 | the ACAM EXP as decision trees of BERT-Large (`acam_dt.py`, `tb/test_acam_dt.py`; `exp.md` D42; the user's files `params.txt` and the archive of layer 0, matmul1) | done 2026-11-25: 128 ACAM rows (Gray code); within 1 LSB of the ideal 8-bit code, largest error 0.90 LSB of $e^x$ (ideal 0.50), RMS 0.20 LSB (ideal 0.20) |
+| 12 | the ACAM EXP as decision trees of BERT-Large (`acam_dt.py`, `tb/test_acam_dt.py`; `exp.md` D42; the data `params.txt` and the archive of layer 0, matmul1, are not in git: `local/dsp_study/`) | done 2026-11-25: 128 ACAM rows (Gray code); within 1 LSB of the ideal 8-bit code, largest error 0.90 LSB of $e^x$ (ideal 0.50), RMS 0.20 LSB (ideal 0.20) |
 | — | 2026-11-10: the study moved from `work/dsp_study/` into this folder (in git since 2026-11-21) | every checker has since been run from here, and every hybrid and DSP circuit of the table below was built here except the three imported softmax builds the CSV's `note` column names; the DPE rows' VTR records are imported (`scripts/import_runs.py`), their cycles re-run here |
 
 ## Results

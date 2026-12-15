@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE.parent))
 import acam_dt as ad  # noqa: E402
 
 LAYER = "bert.encoder.layer.0.attention.self.matmul1.acam_exp"
+NEEDS_DATA = {"t_params", "t_the_archive_of_the_user", "t_report"}   # read local/dsp_study/ (not in git)
 
 
 def t_gray_decode():
@@ -74,7 +75,11 @@ def t_report():
 
 if __name__ == "__main__":
     fails = 0
+    have_data = ad.ZIP.exists() and ad.PARAMS.exists()
     for name, fn in sorted((k, v) for k, v in globals().items() if k.startswith("t_")):
+        if name in NEEDS_DATA and not have_data:
+            print(f"SKIP {name}: no ACAM data in {ad.DATA}")
+            continue
         try:
             fn()
             print(f"PASS {name}")
