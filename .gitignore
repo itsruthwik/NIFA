@@ -3,4 +3,4 @@ __pycache__/
 .claude/
 *.vcd
 local/
-local/
+runs/
