@@ -25,7 +25,7 @@ test: $(foreach c,$(CONFIGS),$(W)/$(c)/Vdpe)
 	done; done; \
 	if [ $$fail = 0 ]; then echo "dpe tb: ALL PASS"; else echo "dpe tb: FAILED"; exit 1; fi
 
-$(W)/%/Vdpe: $(HERE)tb_dpe.cpp $(HERE)golden.h $(RTL) $(HERE)Makefile
+$(W)/%/Vdpe: $(HERE)tb_dpe.cpp $(RTL) $(HERE)Makefile
 	@mkdir -p $(W)/$*
 	@set -- $($*); env -u LD_LIBRARY_PATH $(VERILATOR) --cc --exe --build -j 0 --top-module dpe --public-flat-rw \
 	  --x-initial unique --x-assign unique -Mdir $(W)/$* \

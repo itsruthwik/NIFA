@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """testCrossbar.py — gates of the crossbar model `Crossbar` / `CrossbarGroup` (dpe/spec/xbar.md; sim/legacy/simulator.md
-§4.2) on the simulators' block model sim/nldpe.py (its own self-test; the RTL is checked against dpe/tb/golden.h).
+§4.2) on the simulators' block model sim/nldpe.py (its own self-test; the RTL is checked against the testbench dpe/tb/tb_dpe.cpp).
 
   closed   the charter's closed form, written here by hand (dpe/spec/xbar.md §5): back to back from cycle 0,
            load_start_m = (P + 2) m, every event at its offset, T(M) = (P + 2) M + P, over R, C, the extent, M

@@ -6,7 +6,7 @@ The hard block: an R x C crossbar with an ACAM output stage (module `dpe`), one 
 |---|---|
 | `rtl/` | `nldpe.v`, the behavioral model; `nldpe_blackbox.v`, the port list for VTR |
 | `spec/` | `xbar.md`, the specification |
-| `tb/` | the Verilator testbench: `tb_dpe.cpp`, `golden.h` (the golden model), `Makefile` |
+| `tb/` | the Verilator testbench: `tb_dpe.cpp` (stimulus, expected outputs, checks), `Makefile` |
 
 ```bash
 make -C dpe/tb test

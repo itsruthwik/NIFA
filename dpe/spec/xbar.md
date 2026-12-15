@@ -8,7 +8,7 @@ one plane per cycle. The value is the ACAM form of the dot product of x with tha
 |---|---|
 | `dpe/rtl/nldpe.v` | behavioral model (module `dpe`), for simulation |
 | `dpe/rtl/nldpe_blackbox.v` | port list only (module `dpe`, `(* blackbox *)`), for VTR |
-| `dpe/tb/` | Verilator testbench and its golden model (§7) |
+| `dpe/tb/` | Verilator testbench (§7) |
 
 ## 1 Block diagram
 
@@ -165,5 +165,5 @@ four modes with 500 random passes (`PASSES`, `SEED`): random weights and inputs,
 zero, and random gaps between passes, many of them back to back. Registers start at random values.
 
 `tb_dpe.cpp` starts each burst at the earliest cycle the protocol allows and builds the expected outputs of every
-cycle from the offsets of §5.3 and the values of `golden.h` (§4). It compares `MSB_SA_Ready`, `reg_full`,
+cycle from the offsets of §5.3 and the values of §4. It compares `MSB_SA_Ready`, `reg_full`,
 `data_out`, `shift_add_done` and `dpe_done` in every cycle, and requires `err` to be clear at the end.

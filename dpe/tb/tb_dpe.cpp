@@ -1,11 +1,13 @@
-// tb_dpe.cpp - Verilator testbench of dpe/rtl/nldpe.v against golden.h.
+// tb_dpe.cpp - Verilator testbench of dpe/rtl/nldpe.v (spec: dpe/spec/xbar.md).
 //
 //   Vdpe MODE PASSES SEED      MODE = REGULAR | ACTIVATION | EXP | LOG
 //
 // Size and extent are compile time (TB_R, TB_C, TB_P, TB_RU, TB_CU from the Makefile). Random weights and inputs
 // (pass 0 at the extremes, pass 1 all zero), random gaps between passes, some back to back. Each pass starts at the
-// golden start cycle; every cycle the outputs MSB_SA_Ready, reg_full, data_out, shift_add_done and dpe_done are
-// compared with the golden. At the end the RTL's error flag must be clear.
+// expected start cycle; every cycle the outputs MSB_SA_Ready, reg_full, data_out, shift_add_done and dpe_done are
+// compared with the expected values. At the end the RTL's error flag must be clear.
+#include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -16,7 +18,6 @@
 
 #include "Vdpe.h"
 #include "Vdpe___024root.h"
-#include "golden.h"
 
 constexpr int R = TB_R, C = TB_C, P = TB_P, RU = TB_RU, CU = TB_CU;
 using Bits = std::vector<uint32_t>;   // a port value, 32 bits per word
@@ -40,6 +41,22 @@ Bits plane(const std::vector<int>& x, int b) {
     Bits v((x.size() + 31) / 32, 0);
     for (size_t i = 0; i < x.size(); i++) v[i / 32] |= uint32_t((x[i] >> b) & 1) << (i % 32);
     return v;
+}
+
+// Expected output of one pass (spec §4): per column, the ACAM form of the dot product, clamped to int32, low P bits;
+// 0 for columns >= CU.
+std::vector<int> expected(const std::vector<int>& W, const std::vector<int>& x, int mode) {
+    std::vector<int> out(C, 0);
+    for (int c = 0; c < CU; c++) {
+        int64_t y = 0;
+        for (int r = 0; r < RU; r++) y += int64_t(W[r * C + c]) * x[r];
+        int64_t z = mode == 0 ? y                       // REGULAR
+                  : mode == 1 ? std::max<int64_t>(y, 0) // ACTIVATION
+                  : mode == 2 ? 1 + y + y * y / 2       // EXP
+                              : y - 1;                  // LOG
+        out[c] = int(std::clamp<int64_t>(z, INT32_MIN, INT32_MAX) & ((1 << P) - 1));
+    }
+    return out;
 }
 
 uint64_t rngState;
@@ -84,8 +101,7 @@ int main(int argc, char** argv) {
         ready[s + P] = ready[s + P + 1] = 0;                        // MSB_SA_Ready low at the MSB fire and the ACAM
         sad[s + P + 1] = 1;                                         // shift_add_done in the ACAM cycle
         done[s + 2 * P + 2] = 1;                                    // dpe_done after the last output plane
-        std::vector<uint8_t> bytes = golden::pass(W, X[m], C, P, RU, CU, mode);
-        std::vector<int> y(bytes.begin(), bytes.end());
+        const std::vector<int> y = expected(W, X[m], mode);
         for (int b = 0; b < P; b++) {                               // output plane b at P + 2 + b
             full[s + P + 2 + b] = 1;
             out[s + P + 2 + b] = plane(y, b);
@@ -105,10 +121,10 @@ int main(int argc, char** argv) {
     for (int k = 0; k < R * C; k++) top->rootp->dpe__DOT__weights[k] = W[k] & ((1 << P) - 1);
     top->rootp->dpe__DOT__mode_q = mode;
 
-    // Run: drive each burst at its golden start; compare the outputs every cycle (cycle 0 = first after reset).
+    // Run: drive each burst at its expected start; compare the outputs every cycle (cycle 0 = first after reset).
     int errors = 0, m = 0, b = -1;
     auto check = [&](int t, const char* name, uint64_t got, uint64_t want) {
-        if (got != want && errors++ < 10) std::printf("  cycle %d %s: rtl %llu, golden %llu\n", t, name,
+        if (got != want && errors++ < 10) std::printf("  cycle %d %s: rtl %llu, expected %llu\n", t, name,
                                                       (unsigned long long)got, (unsigned long long)want);
     };
     for (int t = 0; t < T; t++) {

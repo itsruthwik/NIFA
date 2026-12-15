@@ -2,7 +2,7 @@
 """nldpe.py — the simulator's model of the NL-DPE block `dpe` (dpe/spec/xbar.md): its values, its timing and its cost.
 sim/core.py, sim/legacy/ and vtr/gen_arch.py read the block from here, and the oracles in rtl/oracle/ build on its
 values. Pure functions, no simulator state; every number is in nl_dpe.json beside this file (the NL-DPE platform's
-`compute_tile`, with its sources). The RTL is checked against the testbench's own golden model, dpe/tb/golden.h.
+`compute_tile`, with its sources). The RTL is checked by its own testbench, dpe/tb/tb_dpe.cpp.
 
 Values (spec §4): the exact MAC (compute_y), trunc8 and the four ACAM forms (acam_transform), integer arithmetic, no
 rounding; a pass at its extent (pass_values); the identity-pass conversion of a stream (identity_pass,
