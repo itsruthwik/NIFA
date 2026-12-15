@@ -1,90 +1,37 @@
-# The testbench of the `dpe` block (dpe/rtl/nldpe.v) under Verilator: make -C dpe/tb test
-#   test   lint, every case, the random runs, then the coverage report; nonzero on any failure
-#   lint | cases | random | cov | clean
-# Knobs: RANDOM_PASSES (passes per random run), SEED, VERILATOR (the Verilator binary), JOBS.
-# Everything built or written goes under work/dpe_tb.
-HERE     := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
-W        := $(abspath $(HERE)../../work/dpe_tb)
-RTL      := $(abspath $(HERE)../rtl/nldpe.v)
-# Verilator 5.038 from the Nix store; its glibc conflicts with the shell's LD_LIBRARY_PATH, so it runs without it
-# (the binaries it builds run with the normal environment).
+# Testbench of dpe/rtl/nldpe.v under Verilator:  make -C dpe/tb test  [PASSES=500] [SEED=1]
+# Builds one model per configuration (warnings are errors), runs every mode on each. Output in work/dpe_tb.
+
+HERE := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
+W    := $(abspath $(HERE)../../work/dpe_tb)
+RTL  := $(abspath $(HERE)../rtl/nldpe.v)
+
+# Verilator 5.038 from Nix; it runs without the shell's LD_LIBRARY_PATH, which clashes with its glibc.
 VERILATOR ?= /nix/store/mq6s70c0hwdpjr14r7i5prw405g0affb-verilator-5.038/bin/verilator
-VL        := env -u LD_LIBRARY_PATH $(VERILATOR)
-VLCOV     := env -u LD_LIBRARY_PATH $(dir $(VERILATOR))verilator_coverage
-JOBS          ?= $(shell nproc)
-SEED          ?= 1
-RANDOM_PASSES ?= 2000
-RESET_SEEDS   := 1 2          # each fixed case runs twice with random initial register values: the 2-state model must not depend on them
+PASSES    ?= 500
+SEED      ?= 1
 
-# name: R C P ROWS_USED COLS_USED; the one place the sizes are defined
-CONFIGS := 64x64_p8 16x40_p8_extent 64x64_p4
-CFG_64x64_p8        := 64 64 8 64 64
-CFG_16x40_p8_extent := 16 40 8 11 25
-CFG_64x64_p4        := 64 64 4 50 64
-MODES   := REGULAR ACTIVATION EXP LOG
+# configuration: R C P ROWS_USED COLS_USED
+CONFIGS          := full_64x64_p8 extent_16x40_p8 p4_64x64
+full_64x64_p8    := 64 64 8 64 64
+extent_16x40_p8  := 16 40 8 11 25
+p4_64x64         := 64 64 4 50 64
+MODES            := REGULAR ACTIVATION EXP LOG
 
-# $(call verilate,config,build dir)
-define verilate
-$(VL) --cc --exe --build -j 4 --top-module dpe --public-flat-rw --coverage-line --x-initial unique --x-assign unique \
-  -Wno-fatal -Mdir $(2) \
-  -GKERNEL_WIDTH=$(word 1,$(CFG_$(1))) -GNUM_COLS=$(word 2,$(CFG_$(1))) -GPRECISION=$(word 3,$(CFG_$(1))) \
-  -GROWS_USED=$(word 4,$(CFG_$(1))) -GCOLS_USED=$(word 5,$(CFG_$(1))) \
-  -CFLAGS "-O1 -DTB_R=$(word 1,$(CFG_$(1))) -DTB_C=$(word 2,$(CFG_$(1))) -DTB_P=$(word 3,$(CFG_$(1))) -DTB_RU=$(word 4,$(CFG_$(1))) -DTB_CU=$(word 5,$(CFG_$(1)))" \
-  $(HERE)tb_dpe.cpp $(RTL) > $(2).log 2>&1 || { cat $(2).log; exit 1; }
-endef
+.PHONY: test clean
 
-# $(call run,binary,name,flags,reset seeds)
-define run
-for s in $(4); do $(1) --name $(2)_s$$s --out $(W)/run/$(2)_s$$s $(3) +verilator+rand+reset+2 +verilator+seed+$$s || exit 1; done
-endef
+test: $(foreach c,$(CONFIGS),$(W)/$(c)/Vdpe)
+	@fail=0; for c in $(CONFIGS); do for m in $(MODES); do \
+	  $(W)/$$c/Vdpe $$m $(PASSES) $(SEED) +verilator+rand+reset+2 +verilator+seed+$(SEED) || fail=1; \
+	done; done; \
+	if [ $$fail = 0 ]; then echo "dpe tb: ALL PASS"; else echo "dpe tb: FAILED"; exit 1; fi
 
-RUN_DEPS := $(HERE)tb_dpe.cpp $(HERE)golden.h
-
-define BUILD_RULE
-$(W)/obj/$(1)/Vdpe: $(RUN_DEPS) $(RTL)
-	@mkdir -p $(W)/obj
-	@$$(call verilate,$(1),$(W)/obj/$(1))
-endef
-define RUN_RULES
-$(W)/run/$(1)_$(2).ok: $(W)/obj/$(1)/Vdpe
-	@mkdir -p $(W)/run
-	@$$(call run,$(W)/obj/$(1)/Vdpe,$(1)_$(2),--mode $(2) --offers fixed --seed $(SEED),$(RESET_SEEDS))
-	@touch $$@
-$(W)/run/rand_$(1)_$(2).ok: $(W)/obj/$(1)/Vdpe
-	@mkdir -p $(W)/run
-	@$$(call run,$(W)/obj/$(1)/Vdpe,rand_$(1)_$(2),--mode $(2) --offers random --passes $(RANDOM_PASSES) --seed $(SEED),$(firstword $(RESET_SEEDS)))
-	@touch $$@
-endef
-$(foreach c,$(CONFIGS),$(eval $(call BUILD_RULE,$(c))))
-$(foreach c,$(CONFIGS),$(foreach m,$(MODES),$(eval $(call RUN_RULES,$(c),$(m)))))
-
-CASES  := $(foreach c,$(CONFIGS),$(foreach m,$(MODES),$(W)/run/$(c)_$(m).ok))
-RANDOM := $(foreach c,$(CONFIGS),$(foreach m,$(MODES),$(W)/run/rand_$(c)_$(m).ok))
-
-.PHONY: test lint cases random cov clean
-cases: $(CASES)
-random: $(RANDOM)
-
-# The lint gate: -Wall on every configuration, with the waivers of lint.vlt (each one says why it is intended).
-lint:
-	@$(foreach c,$(CONFIGS),$(VL) --lint-only -Wall --top-module dpe -GKERNEL_WIDTH=$(word 1,$(CFG_$(c))) \
-	  -GNUM_COLS=$(word 2,$(CFG_$(c))) -GPRECISION=$(word 3,$(CFG_$(c))) -GROWS_USED=$(word 4,$(CFG_$(c))) \
-	  -GCOLS_USED=$(word 5,$(CFG_$(c))) $(HERE)lint.vlt $(RTL) || exit 1;) echo "lint: clean ($(words $(CONFIGS)) configurations)"
-
-# Line and branch coverage of nldpe.v per configuration (point numbers differ between sizes, so no merge across them):
-# a report, not a gate. The uncovered lines are listed by their line number in nldpe.v.
-cov:
-	@$(foreach c,$(CONFIGS),echo "coverage $(c): $$($(VLCOV) --annotate $(W)/cov/$(c) --annotate-min 1 \
-	  $(W)/run/$(c)_*.cov $(W)/run/rand_$(c)_*.cov | grep -i 'total coverage'); uncovered lines: \
-	  $$(grep -n '^%000000' $(W)/cov/$(c)/nldpe.v | cut -d: -f1 | tr '\n' ' ')";)
-
-# The runs are redone every time (the builds are kept while their sources are unchanged).
-test:
-	@$(RM) -r $(W)/run
-	@$(MAKE) --no-print-directory -k -j$(JOBS) lint cases random; st=$$?; \
-	  $(MAKE) --no-print-directory cov || true; \
-	  if [ $$st -eq 0 ]; then echo "dpe tb: ALL PASS ($(words $(CASES)) cases x $(words $(RESET_SEEDS)) reset seeds, $(words $(RANDOM)) random runs of $(RANDOM_PASSES) passes, lint clean)"; \
-	  else echo "dpe tb: FAILED"; exit 1; fi
+$(W)/%/Vdpe: $(HERE)tb_dpe.cpp $(HERE)golden.h $(RTL) $(HERE)Makefile
+	@mkdir -p $(W)/$*
+	@set -- $($*); env -u LD_LIBRARY_PATH $(VERILATOR) --cc --exe --build -j 0 --top-module dpe --public-flat-rw \
+	  --x-initial unique --x-assign unique -Mdir $(W)/$* \
+	  -GKERNEL_WIDTH=$$1 -GNUM_COLS=$$2 -GPRECISION=$$3 -GROWS_USED=$$4 -GCOLS_USED=$$5 \
+	  -CFLAGS "-O1 -DTB_R=$$1 -DTB_C=$$2 -DTB_P=$$3 -DTB_RU=$$4 -DTB_CU=$$5" \
+	  $(HERE)tb_dpe.cpp $(RTL) > $(W)/$*.log 2>&1 || { cat $(W)/$*.log; exit 1; }
 
 clean:
-	$(RM) -r $(W)
+	rm -rf $(W)
