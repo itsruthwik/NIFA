@@ -32,7 +32,7 @@ control: MSB_SA_Ready, shift_add_done, dpe_done
 | `ROWS_USED` | | 1..R | R | rows >= `ROWS_USED` read as zero |
 | `COLS_USED` | | 1..C | C | columns >= `COLS_USED` output zero |
 
-Out-of-range values stop the simulation at elaboration (`ERROR dpe: ...`). `ROWS_USED` and `COLS_USED` change
+A `ROWS_USED` or `COLS_USED` out of range stops the simulation at elaboration (`ERROR dpe: pass extent ...`). `ROWS_USED` and `COLS_USED` change
 values only, never timing. The black box has only `KERNEL_WIDTH` and `NUM_COLS`; in VTR, P is 8.
 
 ## 3 Interface
@@ -159,7 +159,7 @@ the outputs are undefined.
 
 ## 7 Verification
 
-`make -C dpe/tb test` builds `nldpe.v` with Verilator (warnings are errors) in three configurations: 64x64 at P = 8,
+`make -C dpe/tb test` builds `nldpe.v` with Verilator in three configurations: 64x64 at P = 8,
 16x40 at P = 8 with `ROWS_USED` 11 and `COLS_USED` 25, and 64x64 at P = 4 with `ROWS_USED` 50. It runs each in all
 four modes with 500 random passes (`PASSES`, `SEED`): random weights and inputs, pass 0 at the extremes, pass 1 all
 zero, and random gaps between passes, many of them back to back. Registers start at random values.

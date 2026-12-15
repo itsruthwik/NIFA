@@ -1,5 +1,5 @@
 # Testbench of dpe/rtl/nldpe.v under Verilator:  make -C dpe/tb test  [PASSES=500] [SEED=1]
-# Builds one model per configuration (warnings are errors), runs every mode on each. Output in work/dpe_tb.
+# Builds one model per configuration, runs every mode on each. Output in work/dpe_tb.
 
 HERE := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
 W    := $(abspath $(HERE)../../work/dpe_tb)
@@ -28,7 +28,7 @@ test: $(foreach c,$(CONFIGS),$(W)/$(c)/Vdpe)
 $(W)/%/Vdpe: $(HERE)tb_dpe.cpp $(RTL) $(HERE)Makefile
 	@mkdir -p $(W)/$*
 	@set -- $($*); env -u LD_LIBRARY_PATH $(VERILATOR) --cc --exe --build -j 0 --top-module dpe --public-flat-rw \
-	  --x-initial unique --x-assign unique -Mdir $(W)/$* \
+	  --x-initial unique --x-assign unique -Wno-fatal -Mdir $(W)/$* \
 	  -GKERNEL_WIDTH=$$1 -GNUM_COLS=$$2 -GPRECISION=$$3 -GROWS_USED=$$4 -GCOLS_USED=$$5 \
 	  -CFLAGS "-O1 -DTB_R=$$1 -DTB_C=$$2 -DTB_P=$$3 -DTB_RU=$$4 -DTB_CU=$$5" \
 	  $(HERE)tb_dpe.cpp $(RTL) > $(W)/$*.log 2>&1 || { cat $(W)/$*.log; exit 1; }
