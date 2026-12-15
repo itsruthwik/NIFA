@@ -8,8 +8,7 @@ never depend on them).
 
 ## Layout
 - `dpe/` the NL-DPE block: `rtl/` (`nldpe.v` behavioral, `nldpe_blackbox.v` the VTR port contract), `spec/xbar.md`,
-  `tb/` (the Verilator testbench, `make -C dpe/tb test`: `tb_dpe.cpp` and `golden.h`, the golden model of a pass's
-  values and timing; `lint.vlt`). No Python packages here.
+  `tb/` (the Verilator testbench, `make -C dpe/tb test`: `tb_dpe.cpp`, `Makefile`). No Python packages here.
 - `vtr/` `arch/` (one arch XML per size, from `gen_arch.py`), `clock.sdc`, `space.py` (crossbar sizes and workload
   shapes, defined once), the flow (`smoke.py`, `vtr_dse.py`, `dse_resume.py`, `dse_watch.py`, `run_vtr.py`); runs
   write under `work/vtr/`; needs `VTR_ROOT`.
