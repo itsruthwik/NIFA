@@ -5,8 +5,6 @@ HERE := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
 W    := $(abspath $(HERE)../../work/dpe_tb)
 RTL  := $(abspath $(HERE)../rtl/nldpe.v)
 
-# Verilator 5.038 from Nix; it runs without the shell's LD_LIBRARY_PATH, which clashes with its glibc.
-VERILATOR ?= /nix/store/mq6s70c0hwdpjr14r7i5prw405g0affb-verilator-5.038/bin/verilator
 PASSES    ?= 500
 SEED      ?= 1
 
@@ -27,7 +25,7 @@ test: $(foreach c,$(CONFIGS),$(W)/$(c)/Vdpe)
 
 $(W)/%/Vdpe: $(HERE)tb_dpe.cpp $(RTL) $(HERE)Makefile
 	@mkdir -p $(W)/$*
-	@set -- $($*); env -u LD_LIBRARY_PATH $(VERILATOR) --cc --exe --build -j 0 --top-module dpe --public-flat-rw \
+	@set -- $($*); verilator --cc --exe --build -j 0 --top-module dpe --public-flat-rw \
 	  --x-initial unique --x-assign unique -Wno-fatal -Mdir $(W)/$* \
 	  -GKERNEL_WIDTH=$$1 -GNUM_COLS=$$2 -GPRECISION=$$3 -GROWS_USED=$$4 -GCOLS_USED=$$5 \
 	  -CFLAGS "-O1 -DTB_R=$$1 -DTB_C=$$2 -DTB_P=$$3 -DTB_RU=$$4 -DTB_CU=$$5" \
