@@ -10,7 +10,7 @@ The block has three views that this document defines together; they agree cycle 
 |---|---|---|
 | behavior model (RTL, simulation) | `dpe/rtl/nldpe.v` | module `dpe`; the reference for cycle behavior |
 | port contract (RTL, VTR) | `dpe/rtl/nldpe_blackbox.v` | module `dpe`, `(* blackbox *)`, ports only |
-| golden model (Python) | `dpe/tb/golden.py` | values and timing rule; the reference the RTL is checked against |
+| golden model (C++) | `dpe/tb/golden.h` | values and timing rule; the reference the RTL is checked against |
 | simulator's block model (Python) | `sim/nldpe.py`, `sim/nl_dpe.json` | the simulators' values and timing; cost, tile rule |
 
 Notation: R = `KERNEL_WIDTH` rows, C = `NUM_COLS` columns, P = `PRECISION` bits per element.
@@ -55,7 +55,7 @@ Notation: R = `KERNEL_WIDTH` rows, C = `NUM_COLS` columns, P = `PRECISION` bits 
   and P = 4 are verified (§7). For P < 8 the weights and inputs are P-bit two's complement (the MSB plane has weight
   -2^(P-1)); the ACAM form is computed as at P = 8 and the low P bits are drained. P > 8 is not supported: the
   output register takes the 8-bit form, and no case exercises it.
-- `nldpe_blackbox.v` has only `KERNEL_WIDTH` and `NUM_COLS`: `PRECISION` (8 in the architecture, `golden.P`),
+- `nldpe_blackbox.v` has only `KERNEL_WIDTH` and `NUM_COLS`: `PRECISION` (8 in the architecture),
   `ROWS_USED` and `COLS_USED` exist only in the behavior model. In VTR the pin widths come from the architecture XML.
 
 ## 3 Interface
@@ -81,7 +81,7 @@ Notation: R = `KERNEL_WIDTH` rows, C = `NUM_COLS` columns, P = `PRECISION` bits 
 | `shift_add_bypass_ctrl` | out | 1 | reserved, tied 0 |
 
 Not ports: `err` (sticky error flag, §5.5), `weights`, `mode_q` (preloaded through the hierarchy by testbenches; the
-names are fixed), `acam_fire`, `fire_v`, `fire_b` (internal, used by `tb_dpe.v`).
+names are fixed), `acam_fire`, `fire_v`, `fire_b` (internal, used by `tb_dpe.cpp`).
 
 ### 3.2 Pins and the VTR tile
 
@@ -253,7 +253,7 @@ output plane 2P + 1 cycles; initiation interval P + 2.
 3. `acam_fire` while `draining` (the output register would bind).
 
 A ninth strobe (at P = 8) immediately after a burst is a new burst's first strobe and is caught by 1. After `err` the
-numeric results are not defined. `tb_dpe.v` fails a case when `dut.err` is set.
+numeric results are not defined. `tb_dpe.cpp` fails a case when `dut.err` is set.
 
 ## 6 Physical and FPGA integration
 
@@ -301,18 +301,25 @@ The extent changes only the input-buffer and port-in terms. At 128x64, P = 8, fu
 
 ## 7 Verification
 
-- **RTL against the model:** `PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 dpe/tb/run_dpe.py [--work DIR] [--only SUBSTR]
-  [--no-mutants]` (needs `iverilog`; default work `work/dpe_tb`). It runs `dpe/tb/tb_dpe.v` (producer honoring
-  `MSB_SA_Ready`; hierarchical preload of `weights` and `mode_q`; event and plane logging) at 64x64 and 16x40 (P = 8,
-  the latter at `ROWS_USED` 11, `COLS_USED` 25) and 64x64 (P = 4, `ROWS_USED` 50), in all four modes, with rows beyond
-  `ROWS_USED` nonzero, int8 extremes and an all-zero pass, six passes (three back to back, a late one, one that waits,
-  one long after). It compares every logged event (`load_start`, `compute_start`, `load_end`, `msb_fire`, `acam_done`,
-  `drain_start`, `drain_end`, `busy` = `MSB_SA_Ready` fall, `ready` = rise, `shift_add_done`, `dpe_done`) with
-  `golden.pass_events`, every drained plane with `golden.pass_values`, and requires `err` clear. Five planted faults in
-  a copy of the RTL (LOG form, `ROWS_USED` mask, `COLS_USED` mask, `MSB_SA_Ready` fall one plane early, rise at
-  `dpe_done`) must each fail their case.
-- **Golden self-test:** `/usr/bin/python3 dpe/tb/golden.py`: values against the bit-serial sum at every extent and
-  form, the int32 clamp, the closed form of §5.3 at P = 8, 4, 2.
+- **RTL against the golden:** `make -C dpe/tb test` (Verilator, `dpe/tb/Makefile`; builds and logs under `work/dpe_tb`;
+  knobs `RANDOM_PASSES`, `SEED`, `VERILATOR`; exits nonzero on any failure). The testbench `dpe/tb/tb_dpe.cpp` holds the
+  golden model, `dpe/tb/golden.h`: the exact MAC, `trunc8`, the four ACAM forms and the extent (§4), and the event
+  timing of §5.3 plus `busy` = `MSB_SA_Ready` fall = `load_start` + P, `ready` = rise, `shift_add_done`, `dpe_done`.
+  It drives a producer honoring `MSB_SA_Ready`, preloads `weights` and `mode_q` through the hierarchy, and compares
+  every event (`load_start`, `compute_start`, `load_end`, `msb_fire`, `acam_done`, `drain_start`, `drain_end`, `busy`,
+  `ready`, `shift_add_done`, `dpe_done`) in the cycle it happens, every drained plane, the `err` flag (clear) and a
+  watchdog. The gate has four parts:
+  - 12 cases: 64x64 and 16x40 at P = 8 (the latter at `ROWS_USED` 11, `COLS_USED` 25) and 64x64 at P = 4
+    (`ROWS_USED` 50), each in all four modes, six passes (three back to back, a late one, one that waits, one long
+    after), rows beyond `ROWS_USED` nonzero, int8 extremes and an all-zero pass; each case runs under two seeds of
+    random initial register values (the Verilator model is 2-state);
+  - 12 seeded random runs (the same sizes and modes, random offers around the back-to-back boundary, `RANDOM_PASSES`
+    passes each);
+  - 5 planted faults (`dpe/tb/mutants.txt`, applied to a copy of the RTL: LOG form, `ROWS_USED` mask, `COLS_USED`
+    mask, `MSB_SA_Ready` fall one plane early, rise at `dpe_done`), each of which must fail its case;
+  - `verilator -Wall` lint on the three sizes, with the waivers of `dpe/tb/lint.vlt`.
+  A line-coverage report of `nldpe.v` per size follows (not a gate). Not exercised: the extent guard's rejection, the
+  weight strobe (simulation twin only), and `err` for a gap inside a burst; the producer never violates the protocol.
 - **Simulator's model self-test:** `/usr/bin/python3 sim/nldpe.py`: the same value and timing checks, the identity
   conversions, the nine DSE tile shapes, hand-computed energies, pins and the refusals.
 - **Simulators on the model:** `sim/core.py` (`Core`, `CorePass`; tests `sim/tests/testCore.py`) and
@@ -330,8 +337,8 @@ The extent changes only the input-buffer and port-in terms. At 128x64, P = 8, fu
 |---|---|
 | `dpe/rtl/nldpe.v` | behavior model of `dpe`, the cycle reference |
 | `dpe/rtl/nldpe_blackbox.v` | VTR port contract |
-| `dpe/tb/golden.py` | golden model: values, `pass_events` |
-| `dpe/tb/tb_dpe.v`, `dpe/tb/run_dpe.py` | RTL-vs-golden testbench and runner |
+| `dpe/tb/golden.h` | golden model: values, event timing |
+| `dpe/tb/tb_dpe.cpp`, `dpe/tb/Makefile`, `dpe/tb/mutants.txt` (+ `mutate.awk`), `dpe/tb/lint.vlt` | Verilator testbench, its build and gate, the planted faults, the lint waivers |
 | `sim/nldpe.py`, `sim/nl_dpe.json` | the simulators' block model: values, timing, cost, tile; every number with its source |
 | `vtr/gen_arch.py`, `vtr/arch/nl_dpe_<R>x<C>_auto.xml` | the `wc` tile and the `dpe` model in each architecture |
 | `sim/core.py`, `sim/legacy/framework/crossbar.py` | simulators that run on `sim/nldpe.py` |

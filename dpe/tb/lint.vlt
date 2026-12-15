@@ -1,0 +1,31 @@
+// Waivers for `verilator --lint-only -Wall` on dpe/rtl/nldpe.v. Each one is intended behavior of the behavior model;
+// anything else is a failure of the lint gate.
+`verilator_config
+
+// The file is nldpe.v, the module `dpe` (the name the hard block's port contract and the VTR twins use).
+lint_off -rule DECLFILENAME -file "*nldpe.v"
+
+// Counters and plane indices are BW or BW+1 bits wide and compared with the 32-bit P - 1; the values never exceed it.
+lint_off -rule WIDTHEXPAND -file "*nldpe.v" -match "Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'ld_cnt'*"
+lint_off -rule WIDTHEXPAND -file "*nldpe.v" -match "Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'fire_b'*"
+lint_off -rule WIDTHEXPAND -file "*nldpe.v" -match "Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'drain_b'*"
+// A signed P-bit weight added to the signed 32-bit s_local, and the signed 32-bit acc terms widened to the 64-bit e64:
+// Verilog sign-extends both (all operands signed), which is the intended exact arithmetic.
+lint_off -rule WIDTHEXPAND -file "*nldpe.v" -match "Operator ADD expects 32 bits on the RHS*"
+lint_off -rule WIDTHEXPAND -file "*nldpe.v" -match "Operator ADD expects 64 bits on the RHS*"
+
+// obuf holds P bits per column: the output byte is cut to its low P bits (P = 4 drains the low nibble).
+lint_off -rule WIDTHTRUNC -file "*nldpe.v" -match "Operator ASSIGNDLY expects*"
+
+// s_local is a blocking temporary inside the clocked column loop; it is read only in the same iteration.
+lint_off -rule BLKSEQ -file "*nldpe.v"
+
+// e64 is a combinational temporary: it is assigned and read only in the EXP branch of the case.
+lint_off -rule LATCH -file "*nldpe.v" -match "*'dpe.e64'*"
+
+// Ports of the hard block's contract that the behavior model does not use (reserved, spec §3), and `err`, which is
+// read by the testbench through the hierarchy.
+lint_off -rule UNUSEDSIGNAL -file "*nldpe.v" -match "*'shift_add_control'*"
+lint_off -rule UNUSEDSIGNAL -file "*nldpe.v" -match "*'shift_add_bypass'*"
+lint_off -rule UNUSEDSIGNAL -file "*nldpe.v" -match "*'load_output_reg'*"
+lint_off -rule UNUSEDSIGNAL -file "*nldpe.v" -match "*'err'*"

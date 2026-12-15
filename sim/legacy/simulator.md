@@ -339,7 +339,7 @@ vtr/                   arch/, clock.sdc, the runner, the DSE driver, the watcher
 | pinned against | Each model records the sha256 of the RTL sources its last GATE 2 passed on. A changed RTL marks the model stale until the gate passes again. |
 | basis | A `Report` carries the basis of each module. A workload result is model-only if any module or any arrival pattern in it is. |
 | timing-only | `values=False` runs the same steps without the arithmetic; times and counts stay identical (I4). |
-| independence | The oracle imports no model code and the model imports no module oracle (`rtl/oracle/`). Only the case writer uses both. The block's values are the simulators' block model's (`sim/nldpe.py`); the RTL is checked against the testbench's own golden (`dpe/tb/golden.py`, `dpe/tb/run_dpe.py`). |
+| independence | The oracle imports no model code and the model imports no module oracle (`rtl/oracle/`). Only the case writer uses both. The block's values are the simulators' block model's (`sim/nldpe.py`); the RTL is checked against the testbench's own golden (`dpe/tb/golden.h`; `make -C dpe/tb test`). |
 | no glue | Modules connect only through ports. A transform a connection needs belongs to a module. |
 
 ## 6 Scaling

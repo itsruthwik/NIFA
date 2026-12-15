@@ -1,0 +1,25 @@
+# Planted faults, each applied to a copy of dpe/rtl/nldpe.v; the named case must fail (red first).
+# `mutant <label> <config> <mode>` opens one: the case <config>_<mode> must fail. Each `-` line (text that must occur
+# exactly once in the RTL) is replaced by the `+` line after it; wording changes in the RTL make mutate.awk say so.
+
+mutant LOG_form 64x64_p8 LOG
+- LOG: y8[c3] = acc[c3][7:0] - 8'd1;
++ LOG: y8[c3] = acc[c3][7:0];
+
+mutant ROWS_USED_ignored 16x40_p8_extent REGULAR
+- (r1 < RU) ? data_in[r1] : 1'b0
++ data_in[r1]
+- for (r2 = 0; r2 < RU; r2 = r2 + 1)
++ for (r2 = 0; r2 < R; r2 = r2 + 1)
+
+mutant COLS_USED_ignored 16x40_p8_extent REGULAR
+- (c4 < CU) ? y8[c4] : 8'd0
++ y8[c4]
+
+mutant busy_one_plane_in 64x64_p8 REGULAR
+- if (w_buf_en && ld_cnt == P - 1) MSB_SA_Ready <= 1'b0;
++ if (w_buf_en && ld_cnt == 1) MSB_SA_Ready <= 1'b0;
+
+mutant ready_at_dpe_done 64x64_p8 REGULAR
+- if (acam_fire) MSB_SA_Ready <= 1'b1;
++ if (dpe_done) MSB_SA_Ready <= 1'b1;
