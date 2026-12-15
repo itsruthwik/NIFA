@@ -24,15 +24,6 @@ Azure-Lily?
 Code is imported by package path from the repository root (`from sim.legacy.models.fc import fc`,
 `from sim.core import Core`); every script runs from the root: `python3 <folder>/<script>.py`.
 
-## Checks
-
-```bash
-bash checks.sh      # about a minute: the simulator's tests, the legacy model's tests, the arch XMLs, the RTL gates
-```
-
-No VTR run and no RTL simulation start from it: a synthesis run (`vtr/`) or a module's RTL simulation
-(`rtl/tb/<module>/run_*_rtl.py`, iverilog) is started on purpose.
-
 ## ATLAS
 
 The submodule needs a fetch after the clone. Its own submodule gemm-ip-gen is a private repository whose HTTPS

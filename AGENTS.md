@@ -16,7 +16,7 @@ never depend on them).
   RTL-exact model (`framework/`, `models/`, `platform/`, `tests/`, `f2_check.py`).
 - `rtl/` the modules built on the block: twins `sim/` and `vtr/`, `tb/`, `oracle/` (the numpy oracles, the block's
   `nldpe_ref.py` included), `spec/`, `tools/` (the gates).
-- `checks.sh` every fast gate (no VTR, no RTL simulation). Imports are package paths from the repository root.
+- Imports are package paths from the repository root.
 - `atlas/` ATLAS (`itsruthwik/atlas`); `jojo-track/` the tracker; `work/` runs and logs, `runs/` scratch, both
   gitignored.
 - `local/` gitignored, never committed: data that must not be in git and work taken out of it, at their old
