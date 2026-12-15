@@ -167,7 +167,7 @@ plain comparison.
 
 ### 4.2 The crossbar primitive (`Crossbar`, `CrossbarGroup`)
 
-`Crossbar` models one `dpe` (`sim/legacy/framework/crossbar.py`, on the block model `dpe/utils/nldpe.py`; the charter
+`Crossbar` models one `dpe` (`sim/legacy/framework/crossbar.py`, on the block model `sim/nldpe.py`; the charter
 is `dpe/spec/xbar.md`). Its configuration:
 `R, C, P`, the weights (or identity), the output-stage mode and the extent (rows, columns; `architecture.md` §1). On
 NL-DPE the output stage is the ACAM, with the modes REGULAR, EXP and LOG; a mode the platform's output stage does not
@@ -300,8 +300,8 @@ so any order gives the same values, times and counts. A test runs every workload
 - **Area:**
   - crossbars are exact: count × the tile footprint `area.footprint(R, C)`. Since 2026-10-22 this is the
     row-parallel rule of `experiment.md` §5.1: the height from the pins, the width from the logic plus COFFE's local
-    crossbar; the rule and its constants are the block model's (`dpe/utils/nldpe.py` `tile_shape`,
-    `dpe/utils/nl_dpe.json`). Until then it was the arch XML's tile, which the v2 regression tests keep as
+    crossbar; the rule and its constants are the block model's (`sim/nldpe.py` `tile_shape`,
+    `sim/nl_dpe.json`). Until then it was the arch XML's tile, which the v2 regression tests keep as
     `rule="legacy"` (a frozen table, `platform/legacy_tile.json`, so it survives the XML swap);
   - memory blocks are predicted (`area.predicted_mem_blocks`, 2026-10-15): every module lists its memories (words ×
     bits), each takes its cheapest dual-port mode of the arch's 20 Kb block (1024 × 20 or 2048 × 10: ⌈bits / 20⌉
@@ -339,7 +339,7 @@ vtr/                   arch/, clock.sdc, the runner, the DSE driver, the watcher
 | pinned against | Each model records the sha256 of the RTL sources its last GATE 2 passed on. A changed RTL marks the model stale until the gate passes again. |
 | basis | A `Report` carries the basis of each module. A workload result is model-only if any module or any arrival pattern in it is. |
 | timing-only | `values=False` runs the same steps without the arithmetic; times and counts stay identical (I4). |
-| independence | The oracle imports no model code and the model imports no module oracle (`rtl/oracle/`). Only the case writer uses both. The block's values are the block model's (`dpe/utils/nldpe.py`), checked against the RTL by `dpe/tb/run_dpe.py`. |
+| independence | The oracle imports no model code and the model imports no module oracle (`rtl/oracle/`). Only the case writer uses both. The block's values are the simulators' block model's (`sim/nldpe.py`); the RTL is checked against the testbench's own golden (`dpe/tb/golden.py`, `dpe/tb/run_dpe.py`). |
 | no glue | Modules connect only through ports. A transform a connection needs belongs to a module. |
 
 ## 6 Scaling

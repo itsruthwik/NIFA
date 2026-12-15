@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""testArea.py — the crossbar tile: the block model's (dpe/utils/nldpe.py) and area.py's rules on it
+"""testArea.py — the crossbar tile: the block model's (sim/nldpe.py) and area.py's rules on it
 (local/dse/stage1/docs/experiment.md §5.1, user 2026-10-22).
 
   shape      nldpe.tile_fit at its edges: pins exactly on a multiple of 60 (H = k, not k + 1) and one over (k + 1);
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
-from dpe.utils import nldpe  # noqa: E402
+from sim import nldpe  # noqa: E402
 from sim.legacy.platform import area  # noqa: E402
 
 CELL = 66117                                  # MWTA per grid cell (the CLB tile, 2239 um^2, routing included)

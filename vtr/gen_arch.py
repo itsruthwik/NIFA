@@ -5,7 +5,7 @@ The template is vtr/arch/nl_dpe_128x64_auto.xml, itself a row-parallel XML: the 
 tile and the wc pb_type (v2's XMLs, the original template, left the tree on 2026-10-23, user: one vtr/arch/). One file
 per DSE config (vtr/space.py CONFIGS; 64x64 is one since 2026-10-23) and per extra size
 (SMOKE, none today), nl_dpe_<R>x<C>_auto.xml, changes only:
-  the wc tile      height H and width W (dpe/utils/nldpe.py tile_shape); area = the block's logic + local
+  the wc tile      height H and width W (sim/nldpe.py tile_shape); area = the block's logic + local
                    crossbar in MWTA (nldpe.block_area_mwta); the input split (user, 2026-10-23): I = the R data pins,
                    IC = the 7 control pins, both equivalent="none" (the data pins were swappable, equivalent="full",
                    until 2026-10-23 evening: VPR's post-route pin fix-up aborts on them, post_routing_pb_pin_fixup.cpp:559
@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the repository root: imports are package paths
 from vtr.space import CONFIGS  # noqa: E402
-from dpe.utils import nldpe  # noqa: E402
+from sim import nldpe  # noqa: E402
 
 OUT = HERE / "arch"
 TEMPLATE = OUT / "nl_dpe_128x64_auto.xml"

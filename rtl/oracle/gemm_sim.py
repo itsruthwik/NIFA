@@ -68,7 +68,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
 from rtl.oracle import nldpe_sim as dpe_sim  # noqa: E402
 from rtl.oracle import gemm_ref as ref  # noqa: E402
-from dpe.utils import nldpe as nref  # noqa: E402  (self-test per-tile expectations only)
+from sim import nldpe as nref  # noqa: E402  (self-test per-tile expectations only)
 
 MODE_REGULAR = 0  # v0.3: the only tile mode at this level
 
@@ -386,7 +386,7 @@ def _self_test() -> None:
     zero/extreme corners; I6 (V=1 ≡ primitive REGULAR); serializer
     sign-extension micro-tests; stationarity + determinism; T_steady step.
     Every case checks S, out8, used_cycles, and each tile's y/out8 against
-    `dpe/utils/nldpe.py` / `gemm_ref`.
+    `sim/nldpe.py` / `gemm_ref`.
     """
     rng = np.random.default_rng(20260917)
 

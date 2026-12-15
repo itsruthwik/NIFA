@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """testCrossbar.py — gates of the crossbar model `Crossbar` / `CrossbarGroup` (dpe/spec/xbar.md; sim/legacy/simulator.md
-§4.2) on the block model dpe/utils/nldpe.py, whose values its own self-test and dpe/tb/'s RTL testbench check.
+§4.2) on the simulators' block model sim/nldpe.py (its own self-test; the RTL is checked against dpe/tb/golden.py).
 
   closed   the charter's closed form, written here by hand (dpe/spec/xbar.md §5): back to back from cycle 0,
            load_start_m = (P + 2) m, every event at its offset, T(M) = (P + 2) M + P, over R, C, the extent, M
@@ -24,7 +24,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
 
 import sim.legacy.framework.crossbar as xb  # noqa: E402
-from dpe.utils import nldpe  # noqa: E402
+from sim import nldpe  # noqa: E402
 from sim.legacy.platform.platform import Platform  # noqa: E402
 
 

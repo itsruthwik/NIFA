@@ -22,7 +22,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from dpe.utils.nldpe import NL_DPE_MODES
+from sim.nldpe import NL_DPE_MODES
 from sim.legacy.framework.cycleMath import ceilDiv, clog2, isPowerOfTwo, readyAt
 from sim.legacy.framework.module import Module, Need, checkRules
 from sim.legacy.framework.records import PortSpec, Step, planePort, valuePort

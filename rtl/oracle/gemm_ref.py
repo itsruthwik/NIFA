@@ -6,7 +6,7 @@ Role
 Exact value reference for the Stage-2 GEMM array, transcribed from the FROZEN
 charter `v2/sim/spec/gemm.md` (**v0.3 FROZEN 2026-09-17**). The array is a
 composition of already-certified NL-DPE primitives, so this file reuses
-`dpe/utils/nldpe.py` per tile and models only the composition:
+`sim/nldpe.py` per tile and models only the composition:
 
     tile (v,h)   : primitive F1/F2 exact integer MAC   -> y_vh    int32 [M,C]
     tile ACAM    : primitive F3 REGULAR then `trunc8`  -> out8_vh int8  [M,C]
@@ -49,7 +49,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from dpe.utils import nldpe as ref  # noqa: E402
+from sim import nldpe as ref  # noqa: E402
 
 MODE_REGULAR = 0
 

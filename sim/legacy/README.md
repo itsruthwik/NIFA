@@ -13,7 +13,7 @@ sim/legacy/
   framework/ cycleMath (ceilDiv, clog2, isPowerOfTwo, readyAt) · errors · records (Window, Credit, PortSpec,
              PortEvent, Step, Counts, Resources, Report) · module (Module, Need, checkRules) · graph · engine ·
              stages (Serial, Buffer, Delay, Tree, Map, Fifo, Memory) · environment (Source, Sink) ·
-             crossbar (Crossbar, CrossbarGroup: the `dpe` primitive on the block model dpe/utils/nldpe.py) ·
+             crossbar (Crossbar, CrossbarGroup: the `dpe` primitive on the block model sim/nldpe.py) ·
              trace (Time, label, segments, breakdown: every time carries the chain of waits that set it, so a run's
              last event holds its critical path; sim/legacy/simulator.md §3.1)
   models/    the module models: gemm (gemm_top) · dimmTile (dimm_tile_top) · softmaxOnline (softmax_online_top) ·
@@ -28,7 +28,7 @@ sim/legacy/
 
 The RTL-facing files stay beside the RTL: `rtl/spec/<module>.md`, `rtl/{sim,vtr}/<module>.v` and
 `rtl/tb/<module>/{cases,gen_cases}.py` (`rtl/tb/top/` for the head); the crossbar's are `dpe/spec/xbar.md` and
-`dpe/rtl/`, and the block model the crossbar runs on is `dpe/utils/nldpe.py`. A case writer imports its model from
+`dpe/rtl/`, and the block model the crossbar runs on is `sim/nldpe.py`. A case writer imports its model from
 this package. The v2 witnesses (`rtl/oracle/nldpe_sim.py`, `rtl/oracle/gemm_sim.py`, the writer of testGemm's v2
 corpus) sit next to the numpy oracles; they are never a model.
 

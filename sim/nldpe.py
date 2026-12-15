@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
-"""nldpe.py — the NL-DPE block `dpe` as one model: its function, its timing and its cost (dpe/spec/xbar.md).
+"""nldpe.py — the simulator's model of the NL-DPE block `dpe` (dpe/spec/xbar.md): its values, its timing and its cost.
+sim/core.py, sim/legacy/ and vtr/gen_arch.py read the block from here, and the oracles in rtl/oracle/ build on its
+values. Pure functions, no simulator state; every number is in nl_dpe.json beside this file (the NL-DPE platform's
+`compute_tile`, with its sources). The RTL is checked against the testbench's own golden model, dpe/tb/golden.py.
 
-Pure functions, no simulator state; every number about the block is in nl_dpe.json beside this file. The simulators
-(sim/core.py, sim/legacy/) and the VTR flow (vtr/gen_arch.py) read the block from here; dpe/tb/ checks
-dpe/rtl/nldpe.v against it.
+Values (spec §4): the exact MAC (compute_y), trunc8 and the four ACAM forms (acam_transform), integer arithmetic, no
+rounding; a pass at its extent (pass_values); the identity-pass conversion of a stream (identity_pass,
+convert_stream, convert_packed). Conventions: W int8 [R, C], x int8 [R] per pass, y int32 [C] exact (|y| <= R 2^14);
+the ACAM output one int8 byte per column; modes 0..3 = nl_dpe_control[1:0].
 
-Function (spec §1): the exact MAC (compute_y), trunc8 and the four ACAM forms (acam_transform), integer arithmetic,
-no rounding; a pass at its extent (pass_values: rows >= rows_used read as zero, the drained window is the first
-cols_used output bytes); the identity-pass conversion of a stream (identity_pass, convert_stream, convert_packed), on
-which the oracles in rtl/oracle/ build. Conventions: W int8 [R, C] stationary weights, x int8 [R] per pass, y int32
-[C] exact (|y| <= R 2^14); the ACAM output one int8 byte per column; modes 0..3 = nl_dpe_control[1:0].
-
-Timing (spec §4): one burst of P planes, LSB first; each plane fires the cycle after it arrives; the ACAM fires the
-cycle after the MSB plane; P drain planes follow; the next burst may start the cycle after the ACAM. A pass alone takes
-2P + 2 cycles, back-to-back passes start every P + 2, at any size and extent.
+Timing (spec §5): pass_events, written with + and max only so sim/legacy's traced times keep their chains, with an
+optional phase context; pass_cycles, one pass in cycles. A pass alone takes 2P + 2 cycles, every P + 2 back to back.
 
 Cost (spec §6): the per-component area and energy of one R x C block, the energy of one pass, its port traffic, and
 the block's VTR tile (the row-parallel rule).
 
-Self-test: python3 dpe/utils/nldpe.py
+Self-test: python3 sim/nldpe.py
 """
 from __future__ import annotations
 
@@ -29,10 +26,11 @@ from pathlib import Path
 
 import numpy as np
 
-DATA = json.loads(Path(__file__).with_name("nl_dpe.json").read_text(encoding="utf-8"))
-P = DATA["P"]                                       # PRECISION: bits per input and output element
-COMPONENTS = DATA["components"]
-TILE = DATA["tile"]
+P = 8               # PRECISION: bits per input and output element
+BLOCK = json.loads(Path(__file__).with_name("nl_dpe.json").read_text(encoding="utf-8"))["compute_tile"]
+COMPONENTS = BLOCK["components"]
+PORT = BLOCK["port"]
+TILE = BLOCK["tile"]
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Function
@@ -282,7 +280,7 @@ def port_bits(R: int, C: int, rows_used: int | None = None, P: int = P) -> tuple
 
 
 def port_energy_pj(R: int, C: int, rows_used: int | None = None, P: int = P) -> float:
-    return sum(port_bits(R, C, rows_used, P)) * DATA["port"]["energy_pj_per_bit"]
+    return sum(port_bits(R, C, rows_used, P)) * PORT["energy_pj_per_bit"]
 
 
 def pins(R: int, C: int) -> tuple:
@@ -493,7 +491,6 @@ def _self_test() -> None:
             start.append(ls)
         assert pass_cycles(Pb) == dict(load=Pb, fire=Pb, drain=Pb, per_pass=2 * Pb + 2, interval=Pb + 2)
     assert pass_cycles() == dict(load=8, fire=8, drain=8, per_pass=18, interval=10)
-
     # cost: the 9 DSE tiles by hand (local/dse/stage1/docs/experiment.md §5.1: H from the R + 7 pins; W from the cells,
     # the ACAM, R + 8C buffer bits and COFFE's local crossbar); three passes by hand; the pins; the refusals
     tiles = {(64, 64): (3, 2), (128, 64): (2, 3), (128, 128): (4, 3), (256, 64): (2, 5), (256, 128): (3, 5),

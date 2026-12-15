@@ -1,5 +1,5 @@
 """crossbar.py — the crossbar primitive `dpe` (dpe/spec/xbar.md) as `Crossbar` and `CrossbarGroup`
-(sim/legacy/simulator.md §4.2), on the block model dpe/utils/nldpe.py.
+(sim/legacy/simulator.md §4.2), on the block model sim/nldpe.py.
 
 One call, `run(x, tReady)`, computes a pass's values and its events (the model's `pass_values` and `pass_events`) on
 the crossbar's own state, and adds the pass to the counts. `CrossbarGroup(n)` is n crossbars in lock-step from one
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from dpe.utils import nldpe
+from sim import nldpe
 from sim.legacy.framework.trace import label
 
 

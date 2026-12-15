@@ -1,9 +1,9 @@
 """area.py — area and Fmax pricing (sim/legacy/simulator.md §4.7, local/dse/stage1/docs/experiment.md §5).
 
 Crossbars are exact: count x the crossbar tile's footprint. The footprint is the block model's row-parallel tile
-(dpe/utils/nldpe.py `tile_shape`), or rule="legacy", the tile of v2's arch XMLs (a frozen table, legacy_tile.json),
+(sim/nldpe.py `tile_shape`), or rule="legacy", the tile of v2's arch XMLs (a frozen table, legacy_tile.json),
 which the v2 regression tests keep. CLB and memory come from VTR per row; the memory blocks are also predicted from
-each module's memory list (the arch XML's memory modes). One grid cell = 66,117 MWTA (dpe/utils/nl_dpe.json); a
+each module's memory list (the arch XML's memory modes). One grid cell = 66,117 MWTA (sim/nl_dpe.json); a
 memory tile is 1 x 2 cells. Latency in ns = cycles x 1000 / Fmax.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ import json
 import re
 from pathlib import Path
 
-from dpe.utils import nldpe
+from sim import nldpe
 from sim.legacy.framework.cycleMath import ceilDiv
 
 ROOT = Path(__file__).resolve().parents[3]

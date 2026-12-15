@@ -10,7 +10,8 @@ The block has three views that this document defines together; they agree cycle 
 |---|---|---|
 | behavior model (RTL, simulation) | `dpe/rtl/nldpe.v` | module `dpe`; the reference for cycle behavior |
 | port contract (RTL, VTR) | `dpe/rtl/nldpe_blackbox.v` | module `dpe`, `(* blackbox *)`, ports only |
-| block model (Python) | `dpe/utils/nldpe.py`, `dpe/utils/nl_dpe.json` | values, timing rule, cost, tile rule |
+| golden model (Python) | `dpe/tb/golden.py` | values and timing rule; the reference the RTL is checked against |
+| simulator's block model (Python) | `sim/nldpe.py`, `sim/nl_dpe.json` | the simulators' values and timing; cost, tile rule |
 
 Notation: R = `KERNEL_WIDTH` rows, C = `NUM_COLS` columns, P = `PRECISION` bits per element.
 
@@ -54,7 +55,7 @@ Notation: R = `KERNEL_WIDTH` rows, C = `NUM_COLS` columns, P = `PRECISION` bits 
   and P = 4 are verified (§7). For P < 8 the weights and inputs are P-bit two's complement (the MSB plane has weight
   -2^(P-1)); the ACAM form is computed as at P = 8 and the low P bits are drained. P > 8 is not supported: the
   output register takes the 8-bit form, and no case exercises it.
-- `nldpe_blackbox.v` has only `KERNEL_WIDTH` and `NUM_COLS`: `PRECISION` (8 in the architecture, `nl_dpe.json` `P`),
+- `nldpe_blackbox.v` has only `KERNEL_WIDTH` and `NUM_COLS`: `PRECISION` (8 in the architecture, `golden.P`),
   `ROWS_USED` and `COLS_USED` exist only in the behavior model. In VTR the pin widths come from the architecture XML.
 
 ## 3 Interface
@@ -85,8 +86,8 @@ names are fixed), `acam_fire`, `fire_v`, `fire_b` (internal, used by `tb_dpe.v`)
 ### 3.2 Pins and the VTR tile
 
 Besides `clk` and `reset`: R + 7 input pins (R data, 2 mode, 5 single-bit controls) and C + 5 output pins (C data,
-5 status). `nldpe.pins(R, C)` returns `(R + 7, C + 5)`; the 7 and 5 are `nl_dpe.json` `tile.control_pins` and
-`tile.status_pins`.
+5 status). `sim/nldpe.py` `pins(R, C)` returns `(R + 7, C + 5)`; the 7 and 5 are `sim/nl_dpe.json`
+`compute_tile.tile.control_pins` and `tile.status_pins`.
 
 The architecture XML (`vtr/arch/nl_dpe_<R>x<C>_auto.xml`, written by `vtr/gen_arch.py`) holds the block as
 `<model name="dpe">` and as tile `wc` (pb_type `wc` > `wc_slice` > `nl_dpe`, `blif_model=".subckt dpe"`). Tile pins and
@@ -256,7 +257,8 @@ numeric results are not defined. `tb_dpe.v` fails a case when `dut.err` is set.
 
 ## 6 Physical and FPGA integration
 
-All numbers are in `dpe/utils/nl_dpe.json`, with sources; the rules are in `dpe/utils/nldpe.py`.
+All numbers are in `sim/nl_dpe.json` (`compute_tile`), with sources; the rules are in `sim/nldpe.py` (`nldpe.*`
+below).
 
 **Area** (`nldpe.area_um2`, `logic_area_um2`) = units x area per unit, by component (`nldpe.units`):
 
@@ -306,16 +308,18 @@ The extent changes only the input-buffer and port-in terms. At 128x64, P = 8, fu
   `ROWS_USED` nonzero, int8 extremes and an all-zero pass, six passes (three back to back, a late one, one that waits,
   one long after). It compares every logged event (`load_start`, `compute_start`, `load_end`, `msb_fire`, `acam_done`,
   `drain_start`, `drain_end`, `busy` = `MSB_SA_Ready` fall, `ready` = rise, `shift_add_done`, `dpe_done`) with
-  `nldpe.pass_events`, every drained plane with `nldpe.pass_values`, and requires `err` clear. Five planted faults in
+  `golden.pass_events`, every drained plane with `golden.pass_values`, and requires `err` clear. Five planted faults in
   a copy of the RTL (LOG form, `ROWS_USED` mask, `COLS_USED` mask, `MSB_SA_Ready` fall one plane early, rise at
   `dpe_done`) must each fail their case.
-- **Model self-test:** `/usr/bin/python3 dpe/utils/nldpe.py`: values against the bit-serial sum at every extent and
-  form, the int32 clamp, the closed form of §5.3 at P = 8, 4, 2, the nine DSE tile shapes, hand-computed energies,
-  pins and the refusals.
+- **Golden self-test:** `/usr/bin/python3 dpe/tb/golden.py`: values against the bit-serial sum at every extent and
+  form, the int32 clamp, the closed form of §5.3 at P = 8, 4, 2.
+- **Simulator's model self-test:** `/usr/bin/python3 sim/nldpe.py`: the same value and timing checks, the identity
+  conversions, the nine DSE tile shapes, hand-computed energies, pins and the refusals.
 - **Simulators on the model:** `sim/core.py` (`Core`, `CorePass`; tests `sim/tests/testCore.py`) and
   `sim/legacy/framework/crossbar.py` (`Crossbar`, `CrossbarGroup`; tests `sim/legacy/tests/testCrossbar.py`,
-  `testTrace.py`) take the timing, cost and tile from `nldpe`; `rtl/oracle/` builds the module oracles on its
-  value functions (`identity_pass`, `convert_stream`, `convert_packed`).
+  `testTrace.py`) take the values, timing, cost and tile from `sim/nldpe.py`; `rtl/oracle/` builds the module oracles
+  on its value functions (`identity_pass`, `convert_stream`, `convert_packed`). `sim/nldpe.py` is the simulators' own
+  model: it is not the golden, and only the golden is checked against the RTL.
 - **Modules and VTR:** `rtl/tools/rtl_gate2.py` runs the modules' 64x64 corpora on the crossbar; `rtl/tools/check_twins.py`
   checks that the VTR twins' `dpe` ports equal `nldpe.v`'s; `vtr/smoke.py` runs the head through VTR with the
   generated architectures.
@@ -326,10 +330,10 @@ The extent changes only the input-buffer and port-in terms. At 128x64, P = 8, fu
 |---|---|
 | `dpe/rtl/nldpe.v` | behavior model of `dpe`, the cycle reference |
 | `dpe/rtl/nldpe_blackbox.v` | VTR port contract |
-| `dpe/utils/nldpe.py` | block model: values, `pass_events`, cost, tile |
-| `dpe/utils/nl_dpe.json` | every number about the block, with its source |
-| `dpe/tb/tb_dpe.v`, `dpe/tb/run_dpe.py` | RTL-vs-model testbench and runner |
+| `dpe/tb/golden.py` | golden model: values, `pass_events` |
+| `dpe/tb/tb_dpe.v`, `dpe/tb/run_dpe.py` | RTL-vs-golden testbench and runner |
+| `sim/nldpe.py`, `sim/nl_dpe.json` | the simulators' block model: values, timing, cost, tile; every number with its source |
 | `vtr/gen_arch.py`, `vtr/arch/nl_dpe_<R>x<C>_auto.xml` | the `wc` tile and the `dpe` model in each architecture |
-| `sim/core.py`, `sim/legacy/framework/crossbar.py` | simulators that run on the model |
+| `sim/core.py`, `sim/legacy/framework/crossbar.py` | simulators that run on `sim/nldpe.py` |
 | `rtl/oracle/` | numpy oracles of the modules built on the block |
 | `rtl/spec/dimm.md` | the DIMM module using the stacked identity |

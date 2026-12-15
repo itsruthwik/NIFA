@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""run_dpe.py — the `dpe` behavior model (dpe/rtl/nldpe.v) against the block model (dpe/utils/nldpe.py).
+"""run_dpe.py — the `dpe` behavior model (dpe/rtl/nldpe.v) against the golden model (dpe/tb/golden.py).
 
 Every case runs dpe/tb/tb_dpe.v under iverilog and passes when the testbench finishes without an error and every logged
-event and drained plane equals the model's: the pass events of nldpe.pass_events (plus MSB_SA_Ready's fall = load_start
+event and drained plane equals the model's: the pass events of golden.pass_events (plus MSB_SA_Ready's fall = load_start
 + P and its rise = the next ready cycle, shift_add_done = msb_fire + 1, dpe_done = drain_end + 1) and the drained window
-of nldpe.pass_values (the columns past COLS_USED drain as zero). The cases: 64 x 64 and 16 x 40 at P = 8, and 64 x 64 at
+of golden.pass_values (the columns past COLS_USED drain as zero). The cases: 64 x 64 and 16 x 40 at P = 8, and 64 x 64 at
 P = 4 (the low P bits of the int8 forms on P-bit inputs and weights; the RTL needs P >= 2), each in every mode, full and
 partial extents, with the rows past ROWS_USED nonzero; passes back to back and offered late; random values with the int8
 extremes and an all-zero pass.
@@ -29,7 +29,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))                       # the repository root: imports are package paths
-from dpe.utils import nldpe  # noqa: E402
+from dpe.tb import golden  # noqa: E402
 
 RTL = ROOT / "dpe" / "rtl" / "nldpe.v"
 TB = HERE / "tb_dpe.v"
@@ -71,11 +71,11 @@ def expected(W, X, mode: str, P: int, RU: int, CU: int) -> tuple:
     events, ready, free = {}, 0, 0
     planes = {}
     for m, t in enumerate(OFFERS[:len(X)]):
-        e, ready, free = nldpe.pass_events(t, ready, free, P)
+        e, ready, free = golden.pass_events(t, ready, free, P)
         e = dict(e, busy=e["load_start"] + P, ready=ready, shift_add_done=e["msb_fire"] + 1,
                  dpe_done=e["drain_end"] + 1)
         events.update({(m, k): v for k, v in e.items()})
-        _, _, window = nldpe.pass_values(W[None], X[m][None], mode, RU, CU)
+        _, _, window = golden.pass_values(W[None], X[m][None], mode, RU, CU)
         drained = np.zeros(C, dtype=np.int64)
         drained[:CU] = window[0].view(np.uint8) & ((1 << P) - 1)            # the low P bits of the form
         for b in range(P):
@@ -114,7 +114,7 @@ def run_case(name: str, cfg: tuple, mode: str, work: Path, rtl: Path = RTL) -> l
     d = work / name
     write_case(d, W, X, P)
     vvp = compile_tb(rtl, R, C, P, RU, CU, d)
-    r = subprocess.run(["vvp", "-n", str(vvp), f"+VDIR={d}", f"+M={len(X)}", f"+MODE={nldpe.MODES[mode]}"],
+    r = subprocess.run(["vvp", "-n", str(vvp), f"+VDIR={d}", f"+M={len(X)}", f"+MODE={golden.MODES[mode]}"],
                        capture_output=True, text=True, timeout=600)
     (d / "tb.log").write_text(r.stdout + r.stderr)
     problems = [ln for ln in r.stdout.splitlines() if "ERROR" in ln]
@@ -147,7 +147,7 @@ def main() -> int:
         print("run_dpe: iverilog not found on PATH")
         return 1
     work = Path(a.work)
-    cases = [(f"{cfg[0]}_{mode}", cfg, mode) for cfg in CONFIGS for mode in nldpe.MODES if a.only in f"{cfg[0]}_{mode}"]
+    cases = [(f"{cfg[0]}_{mode}", cfg, mode) for cfg in CONFIGS for mode in golden.MODES if a.only in f"{cfg[0]}_{mode}"]
     with ThreadPoolExecutor(8) as ex:
         results = list(ex.map(lambda c: (c[0], run_case(c[0], c[1], c[2], work)), cases))
     fails = 0
@@ -156,7 +156,7 @@ def main() -> int:
         fails += bool(problems)
     if not a.no_mutants:
         byName = {name: (cfg, mode) for name, cfg, mode in
-                  ((f"{cfg[0]}_{mode}", cfg, mode) for cfg in CONFIGS for mode in nldpe.MODES)}
+                  ((f"{cfg[0]}_{mode}", cfg, mode) for cfg in CONFIGS for mode in golden.MODES)}
         source = RTL.read_text()
         for label, (edits, case) in MUTANTS.items():
             mutated = source

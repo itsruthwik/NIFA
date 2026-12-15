@@ -8,9 +8,9 @@ import sys
 
 if __package__ in (None, ""):                       # run as a script: imports are package paths from the root
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dpe.utils import nldpe  # noqa: E402
+from sim import nldpe  # noqa: E402
 
-# nl_dpe.json, azure_lily.json sit beside this file; nl_dpe.json names the block (dpe/utils/nldpe.py, nl_dpe.json)
+# nl_dpe.json, azure_lily.json sit beside this file; nl_dpe.json holds the NL-DPE block, whose rules are nldpe.py
 CONFIG_DIR = Path(__file__).resolve().parent
 # a config's own tile (azure_lily.json): name: (area unit, area key, energy key, energy charged per unit)
 COMPONENTS = {
@@ -62,7 +62,7 @@ class Core:
         if self.block:                                      # the NL-DPE block: the model's rules and data
             self.input_bit_slices = nldpe.P
             self.port_width_bits = None                     # row-parallel: R bits in and C bits out per cycle
-            self.port_pj_per_bit = nldpe.DATA["port"]["energy_pj_per_bit"]
+            self.port_pj_per_bit = nldpe.PORT["energy_pj_per_bit"]
             self.output_stage = "acam"
             self.components = dict(nldpe.COMPONENTS)
             self.units = nldpe.units(self.rows, self.cols)

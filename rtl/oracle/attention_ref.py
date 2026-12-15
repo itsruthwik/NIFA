@@ -77,7 +77,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
 from rtl.oracle import dimm_ref  # noqa: E402
 from rtl.oracle import gemm_ref  # noqa: E402
-from dpe.utils import nldpe as ref  # noqa: E402
+from sim import nldpe as ref  # noqa: E402
 from rtl.oracle import softmax_online_ref as sor  # noqa: E402
 
 SCORE_SHIFT = 5          # D1 (user, 2026-10-07)

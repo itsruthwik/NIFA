@@ -2,7 +2,7 @@
 
 A config (<name>.json in this folder or in sim/, or any path) gives the shared `fabric` (block RAM and CLB prices) and
 the `compute_tile`. NL-DPE (sim/nl_dpe.json, the platform in use) names the block, `"block": "dpe"`: its components,
-port and prices are the block model's (dpe/utils/nldpe.py, dpe/utils/nl_dpe.json), the config adds the default size.
+port and prices are the block model's (sim/nldpe.py, with its numbers in the same file), and the default size.
 `azure_lily.json` is kept as data so the layer stays open for a second crossbar type (user decision 2026-10-14): its
 tile lists the components with their area and energy per unit, a fixed-width port (`port_width_bits`) and the buffers'
 `buffer_size` entries:
@@ -25,7 +25,7 @@ import json
 import math
 from pathlib import Path
 
-from dpe.utils import nldpe
+from sim import nldpe
 
 CONFIG_DIRS = (Path(__file__).resolve().parent,       # azure_lily.json
                Path(__file__).resolve().parents[2])   # sim/: nl_dpe.json, shared with sim/core.py

@@ -8,7 +8,7 @@ Regression (2026-10-27): Core("azure_lily") raised KeyError 'footprint' (then on
 `python core.py`, which runs azure_lily, stopped.
 Checks, for both platforms at their own size and at 1 x 1, 128 x 64, 64 x 128, 1000 x 17 (C not a multiple of the 16
 columns per ADC) and 1024 x 256: the components (acam or adc, never both), units, areas, per-event energies, modes and
-clock equal v3's Platform (NL-DPE: both on the block model, dpe/utils/nldpe.py; Azure-Lily: on v3's own config, but the
+clock equal v3's Platform (NL-DPE: both on the block model, sim/nldpe.py; Azure-Lily: on v3's own config, but the
 ADC entry: one bit-slice of the whole bank, C conversions, where v3 keeps one conversion, user 2026-10-20; and the
 buffers, user 2026-10-27: the input buffer holds one plane (R bits), the output buffer the C outputs of P bits, each bit
 at 1/8 of v3's per-entry area, an entry is 8 bits, where v3 keeps buffer_size entries per buffer; the buffers' energy
@@ -38,7 +38,7 @@ sys.dont_write_bytecode = True                                     # no __pycach
 HERE = Path(__file__).resolve().parent
 SIM = HERE.parent
 sys.path[:0] = [str(SIM.parent)]                                  # the repository root: imports are package paths
-from dpe.utils import nldpe  # noqa: E402
+from sim import nldpe  # noqa: E402
 from sim import core  # noqa: E402
 from sim.legacy.platform import area, prices  # noqa: E402
 from sim.legacy.platform.platform import Platform  # noqa: E402

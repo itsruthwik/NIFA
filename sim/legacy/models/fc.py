@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from dpe.utils.nldpe import NL_DPE_MODES, PLATFORM_MODES
+from sim.nldpe import NL_DPE_MODES, PLATFORM_MODES
 from sim.legacy.framework.environment import Sink, Source
 from sim.legacy.framework.graph import Graph
 from sim.legacy.models.gemm import GemmParams, GemmTop

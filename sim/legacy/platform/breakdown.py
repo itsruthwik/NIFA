@@ -9,7 +9,7 @@ The functions read a Report and the workload's parts; nothing here re-runs a mod
 """
 from __future__ import annotations
 
-from dpe.utils import nldpe
+from sim import nldpe
 from sim.legacy.platform import area, prices
 from sim.legacy.platform.platform import Platform
 

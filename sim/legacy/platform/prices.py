@@ -8,13 +8,13 @@ with ROWS_USED < R (every conversion pass on R > C arrays, every GEMM pass with 
 changes time, not energy (user: outputs full). CLB adds and compares, memory bytes per block-RAM access of
 port_width / 8 bytes. Weight programming is setup energy, never per-inference energy.
 The port traffic (2026-10-23, user): the crossbar's port is R bits in and C bits out per cycle, so a pass moves P planes
-of the rows in use in and P planes of every column out; it is priced per bit (dpe/utils/nl_dpe.json `port`).
-On the NL-DPE block the pass and its traffic are the block model's (dpe/utils/nldpe.py); the rules below price a
+of the rows in use in and P planes of every column out; it is priced per bit (sim/nl_dpe.json `port`).
+On the NL-DPE block the pass and its traffic are the block model's (sim/nldpe.py); the rules below price a
 config's tile (azure_lily.json), with the block's buffer accesses per byte.
 """
 from __future__ import annotations
 
-from dpe.utils import nldpe
+from sim import nldpe
 from sim.legacy.framework.cycleMath import ceilDiv
 from sim.legacy.platform.platform import COMPONENTS, Platform
 

@@ -7,7 +7,7 @@ all disagreements — `v2/sim/spec/nldpe.md`: spec > oracle > legacy):
     spec v2.0.1                 human charter; the only arbiter
        │  transcription
        ▼
-    dpe/utils/nldpe.py              exact integer reference; no quantization policy
+    sim/nldpe.py              exact integer reference; no quantization policy
        │  GATE 1 (per case): bit-exact int32 y + output bytes + §5.3 cycles,
        │  enforced inside `dump_case` BEFORE any expected file is written —
        │  a case that disagrees with the oracle is never dumped
@@ -36,9 +36,9 @@ import numpy as np
 
 # Make the sibling oracle module importable regardless of cwd.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from dpe.utils import nldpe as ref  # noqa: E402
+from sim import nldpe as ref  # noqa: E402
 
-# Mode codes — mirror dpe/utils/nldpe.py (keep the spec's one source of truth).
+# Mode codes — mirror sim/nldpe.py (keep the spec's one source of truth).
 MODE_REGULAR, MODE_ACTIVATION, MODE_EXP, MODE_LOG = 0, 1, 2, 3
 
 

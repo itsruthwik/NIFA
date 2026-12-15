@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from dpe.utils.nldpe import NL_DPE_MODES, trunc8
+from sim.nldpe import NL_DPE_MODES, trunc8
 from sim.legacy.framework.cycleMath import clog2, isPowerOfTwo, readyAt
 from sim.legacy.framework.errors import ContractError
 from sim.legacy.framework.module import Module, Need, checkRules

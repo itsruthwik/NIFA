@@ -6,7 +6,7 @@ data format of the results, not Python names.
 """
 from __future__ import annotations
 
-from dpe.utils import nldpe
+from sim import nldpe
 from sim.legacy.platform.breakdown import energyByRole
 from sim.legacy.framework.engine import run
 from sim.legacy.platform import area, prices

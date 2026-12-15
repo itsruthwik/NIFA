@@ -60,7 +60,7 @@ import numpy as np
 
 # Make the sibling oracle module importable regardless of cwd.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from dpe.utils import nldpe as ref  # noqa: E402
+from sim import nldpe as ref  # noqa: E402
 
 
 def log_domain(x: np.ndarray) -> np.ndarray:

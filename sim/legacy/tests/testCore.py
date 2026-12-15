@@ -445,7 +445,7 @@ def testPlanes() -> int:
 
 def testIndependence() -> list:
     """The model stack imports no module oracle, no v2 kernel and no pricing (sim/legacy/simulator.md §5); the block's
-    values are the block model's (dpe/utils/nldpe.py)."""
+    values are the block model's (sim/nldpe.py)."""
     code = (f"import sys; sys.path.insert(0, {str(ROOT)!r})\n"
             f"import {', '.join(MODEL_STACK)}\n"
             "mods = sorted(m for m in sys.modules if m.endswith('_ref') or m.endswith('_sim') or m in "
