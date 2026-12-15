@@ -1,7 +1,7 @@
 [submodule "atlas"]
 	path = atlas
 	url = https://github.com/itsruthwik/atlas.git
-	branch = Max
+	branch = main
 [submodule "jojo-track"]
 	path = jojo-track
 	url = https://github.com/itsruthwik/jojo-track.git
