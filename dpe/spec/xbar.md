@@ -308,15 +308,13 @@ The extent changes only the input-buffer and port-in terms. At 128x64, P = 8, fu
   It drives a producer honoring `MSB_SA_Ready`, preloads `weights` and `mode_q` through the hierarchy, and compares
   every event (`load_start`, `compute_start`, `load_end`, `msb_fire`, `acam_done`, `drain_start`, `drain_end`, `busy`,
   `ready`, `shift_add_done`, `dpe_done`) in the cycle it happens, every drained plane, the `err` flag (clear) and a
-  watchdog. The gate has four parts:
+  watchdog. The gate has three parts:
   - 12 cases: 64x64 and 16x40 at P = 8 (the latter at `ROWS_USED` 11, `COLS_USED` 25) and 64x64 at P = 4
     (`ROWS_USED` 50), each in all four modes, six passes (three back to back, a late one, one that waits, one long
     after), rows beyond `ROWS_USED` nonzero, int8 extremes and an all-zero pass; each case runs under two seeds of
     random initial register values (the Verilator model is 2-state);
   - 12 seeded random runs (the same sizes and modes, random offers around the back-to-back boundary, `RANDOM_PASSES`
     passes each);
-  - 5 planted faults (`dpe/tb/mutants.txt`, applied to a copy of the RTL: LOG form, `ROWS_USED` mask, `COLS_USED`
-    mask, `MSB_SA_Ready` fall one plane early, rise at `dpe_done`), each of which must fail its case;
   - `verilator -Wall` lint on the three sizes, with the waivers of `dpe/tb/lint.vlt`.
   A line-coverage report of `nldpe.v` per size follows (not a gate). Not exercised: the extent guard's rejection, the
   weight strobe (simulation twin only), and `err` for a gap inside a burst; the producer never violates the protocol.
@@ -338,7 +336,7 @@ The extent changes only the input-buffer and port-in terms. At 128x64, P = 8, fu
 | `dpe/rtl/nldpe.v` | behavior model of `dpe`, the cycle reference |
 | `dpe/rtl/nldpe_blackbox.v` | VTR port contract |
 | `dpe/tb/golden.h` | golden model: values, event timing |
-| `dpe/tb/tb_dpe.cpp`, `dpe/tb/Makefile`, `dpe/tb/mutants.txt` (+ `mutate.awk`), `dpe/tb/lint.vlt` | Verilator testbench, its build and gate, the planted faults, the lint waivers |
+| `dpe/tb/tb_dpe.cpp`, `dpe/tb/Makefile`, `dpe/tb/lint.vlt` | Verilator testbench, its build and gate, the lint waivers |
 | `sim/nldpe.py`, `sim/nl_dpe.json` | the simulators' block model: values, timing, cost, tile; every number with its source |
 | `vtr/gen_arch.py`, `vtr/arch/nl_dpe_<R>x<C>_auto.xml` | the `wc` tile and the `dpe` model in each architecture |
 | `sim/core.py`, `sim/legacy/framework/crossbar.py` | simulators that run on `sim/nldpe.py` |

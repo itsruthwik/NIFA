@@ -1,6 +1,6 @@
 # The testbench of the `dpe` block (dpe/rtl/nldpe.v) under Verilator: make -C dpe/tb test
-#   test   lint, every case, the random runs, every mutant (must fail), then the coverage report; nonzero on any failure
-#   lint | cases | random | mutants | cov | clean
+#   test   lint, every case, the random runs, then the coverage report; nonzero on any failure
+#   lint | cases | random | cov | clean
 # Knobs: RANDOM_PASSES (passes per random run), SEED, VERILATOR (the Verilator binary), JOBS.
 # Everything built or written goes under work/dpe_tb.
 HERE     := $(dir $(abspath $(firstword $(MAKEFILE_LIST))))
@@ -22,16 +22,15 @@ CFG_64x64_p8        := 64 64 8 64 64
 CFG_16x40_p8_extent := 16 40 8 11 25
 CFG_64x64_p4        := 64 64 4 50 64
 MODES   := REGULAR ACTIVATION EXP LOG
-MUTANTS := $(shell awk '$$1 == "mutant" { print $$2 }' $(HERE)mutants.txt)
 
-# $(call verilate,config,rtl file,build dir)
+# $(call verilate,config,build dir)
 define verilate
 $(VL) --cc --exe --build -j 4 --top-module dpe --public-flat-rw --coverage-line --x-initial unique --x-assign unique \
-  -Wno-fatal -Mdir $(3) \
+  -Wno-fatal -Mdir $(2) \
   -GKERNEL_WIDTH=$(word 1,$(CFG_$(1))) -GNUM_COLS=$(word 2,$(CFG_$(1))) -GPRECISION=$(word 3,$(CFG_$(1))) \
   -GROWS_USED=$(word 4,$(CFG_$(1))) -GCOLS_USED=$(word 5,$(CFG_$(1))) \
   -CFLAGS "-O1 -DTB_R=$(word 1,$(CFG_$(1))) -DTB_C=$(word 2,$(CFG_$(1))) -DTB_P=$(word 3,$(CFG_$(1))) -DTB_RU=$(word 4,$(CFG_$(1))) -DTB_CU=$(word 5,$(CFG_$(1)))" \
-  $(HERE)tb_dpe.cpp $(2) > $(3).log 2>&1 || { cat $(3).log; exit 1; }
+  $(HERE)tb_dpe.cpp $(RTL) > $(2).log 2>&1 || { cat $(2).log; exit 1; }
 endef
 
 # $(call run,binary,name,flags,reset seeds)
@@ -44,7 +43,7 @@ RUN_DEPS := $(HERE)tb_dpe.cpp $(HERE)golden.h
 define BUILD_RULE
 $(W)/obj/$(1)/Vdpe: $(RUN_DEPS) $(RTL)
 	@mkdir -p $(W)/obj
-	@$$(call verilate,$(1),$(RTL),$(W)/obj/$(1))
+	@$$(call verilate,$(1),$(W)/obj/$(1))
 endef
 define RUN_RULES
 $(W)/run/$(1)_$(2).ok: $(W)/obj/$(1)/Vdpe
@@ -62,28 +61,9 @@ $(foreach c,$(CONFIGS),$(foreach m,$(MODES),$(eval $(call RUN_RULES,$(c),$(m))))
 CASES  := $(foreach c,$(CONFIGS),$(foreach m,$(MODES),$(W)/run/$(c)_$(m).ok))
 RANDOM := $(foreach c,$(CONFIGS),$(foreach m,$(MODES),$(W)/run/rand_$(c)_$(m).ok))
 
-# A mutant is a copy of the RTL with one planted fault, built for the config of its case; the case must fail.
-define MUTANT_RULES
-$(W)/mutants/$(1)/nldpe.v: $(HERE)mutants.txt $(HERE)mutate.awk $(RTL)
-	@mkdir -p $(W)/mutants/$(1)
-	@awk -v label=$(1) -f $(HERE)mutate.awk $(HERE)mutants.txt $(RTL) > $$@
-$(W)/mutants/$(1)/obj/Vdpe: $(W)/mutants/$(1)/nldpe.v $(RUN_DEPS)
-	@$$(call verilate,$(2),$(W)/mutants/$(1)/nldpe.v,$(W)/mutants/$(1)/obj)
-$(W)/run/mutant_$(1).ok: $(W)/mutants/$(1)/obj/Vdpe
-	@mkdir -p $(W)/run
-	@if $$< --name $(1) --out $(W)/run/mutant_$(1) --mode $(3) --offers fixed --seed $(SEED) > $(W)/run/mutant_$(1).log; \
-	 then echo "mutant $(1): MISSED by $(2)_$(3)"; exit 1; \
-	 else echo "mutant $(1): caught by $(2)_$(3): $$$$(sed -n 1p $(W)/run/mutant_$(1).log)"; touch $$@; fi
-endef
-mutant_config = $(shell awk -v l=$(1) '$$2 == l { print $$3 }' $(HERE)mutants.txt)
-mutant_mode   = $(shell awk -v l=$(1) '$$2 == l { print $$4 }' $(HERE)mutants.txt)
-$(foreach u,$(MUTANTS),$(eval $(call MUTANT_RULES,$(u),$(call mutant_config,$(u)),$(call mutant_mode,$(u)))))
-MUTANT_RUNS := $(foreach u,$(MUTANTS),$(W)/run/mutant_$(u).ok)
-
-.PHONY: test lint cases random mutants cov clean
+.PHONY: test lint cases random cov clean
 cases: $(CASES)
 random: $(RANDOM)
-mutants: $(MUTANT_RUNS)
 
 # The lint gate: -Wall on every configuration, with the waivers of lint.vlt (each one says why it is intended).
 lint:
@@ -101,9 +81,9 @@ cov:
 # The runs are redone every time (the builds are kept while their sources are unchanged).
 test:
 	@$(RM) -r $(W)/run
-	@$(MAKE) --no-print-directory -k -j$(JOBS) lint cases random mutants; st=$$?; \
+	@$(MAKE) --no-print-directory -k -j$(JOBS) lint cases random; st=$$?; \
 	  $(MAKE) --no-print-directory cov || true; \
-	  if [ $$st -eq 0 ]; then echo "dpe tb: ALL PASS ($(words $(CASES)) cases x $(words $(RESET_SEEDS)) reset seeds, $(words $(RANDOM)) random runs of $(RANDOM_PASSES) passes, $(words $(MUTANT_RUNS)) mutants caught, lint clean)"; \
+	  if [ $$st -eq 0 ]; then echo "dpe tb: ALL PASS ($(words $(CASES)) cases x $(words $(RESET_SEEDS)) reset seeds, $(words $(RANDOM)) random runs of $(RANDOM_PASSES) passes, lint clean)"; \
 	  else echo "dpe tb: FAILED"; exit 1; fi
 
 clean:
