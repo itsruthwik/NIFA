@@ -10,6 +10,9 @@ one plane per cycle. The value is the ACAM form of the dot product of x with tha
 | `dpe/rtl/nldpe_blackbox.v` | port list only (module `dpe`, `(* blackbox *)`), for VTR |
 | `dpe/tb/` | Verilator testbench (§7) |
 
+`nldpe.v` is a representative model of the block, not its design: its ports, values and cycle timing (§3–§5) are
+the block's, and its internals only produce them.
+
 ## 1 Block diagram
 
 ```text
