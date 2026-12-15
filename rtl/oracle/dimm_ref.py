@@ -15,7 +15,7 @@ Operator (NL-DPE, idealized integer semantics)
     logA   = ACAM_LOG(A)                      identity crossbar, MODE_LOG
     logB   = ACAM_LOG(B)
 
-with the v2 integer ACAM forms (`v2/sim/spec/dpe_nldpe.md` §6 F3 / P16 / P24):
+with the v2 integer ACAM forms (`v2/sim/spec/nldpe.md` §6 F3 / P16 / P24):
 
     log(v) = trunc8(v - 1)                    (MODE_LOG)
     exp(u) = trunc8(1 + u + floor(u^2/2))     (MODE_EXP)
@@ -60,7 +60,7 @@ import numpy as np
 
 # Make the sibling oracle module importable regardless of cwd.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from dpe.utils import nldpe_ref as ref  # noqa: E402
+from dpe.utils import nldpe as ref  # noqa: E402
 
 
 def log_domain(x: np.ndarray) -> np.ndarray:

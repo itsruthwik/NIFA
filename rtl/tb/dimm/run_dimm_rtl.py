@@ -14,5 +14,5 @@ from rtl.tools.rtl_gate2 import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(tb=HERE / "tb_dimm_tile_top.v",
-                  rtl=[ROOT / "dpe/rtl/dpe_nldpe.v", ROOT / "rtl/sim/dimm_tile_top.v"],
+                  rtl=[ROOT / "dpe/rtl/nldpe.v", ROOT / "rtl/sim/dimm_tile_top.v"],
                   top="tb_dimm_tile_top", pass_mark="[tb_dimm] PASS", name="run_dimm_rtl"))

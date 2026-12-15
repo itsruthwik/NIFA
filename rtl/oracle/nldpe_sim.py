@@ -2,12 +2,12 @@
 """nldpe_sim.py — OOP golden model for the NL-DPE primitive (v2 clean-room).
 
 Verification chain (two gates, trust flows downward only; the spec decides
-all disagreements — `v2/sim/spec/dpe_nldpe.md`: spec > oracle > legacy):
+all disagreements — `v2/sim/spec/nldpe.md`: spec > oracle > legacy):
 
     spec v2.0.1                 human charter; the only arbiter
        │  transcription
        ▼
-    dpe/utils/nldpe_ref.py          exact integer reference; no quantization policy
+    dpe/utils/nldpe.py              exact integer reference; no quantization policy
        │  GATE 1 (per case): bit-exact int32 y + output bytes + §5.3 cycles,
        │  enforced inside `dump_case` BEFORE any expected file is written —
        │  a case that disagrees with the oracle is never dumped
@@ -18,7 +18,7 @@ all disagreements — `v2/sim/spec/dpe_nldpe.md`: spec > oracle > legacy):
        │  dual compare P26) + cycles vs §5.3 with one implementation
        │  constant Δ_impl (RTL is never required to match sim cycles exactly)
        ▼
-    v2/sim/rtl/dpe_nldpe.v          DUT; integer-only datapath (no fp in RTL)
+    v2/sim/rtl/nldpe.v          DUT; integer-only datapath (no fp in RTL)
 
 Later stages (softmax, DIMM) keep this policy: transcendentals/high precision
 stay in the oracle, the sim carries the quantization boundary, and the RTL
@@ -36,9 +36,9 @@ import numpy as np
 
 # Make the sibling oracle module importable regardless of cwd.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from dpe.utils import nldpe_ref as ref  # noqa: E402
+from dpe.utils import nldpe as ref  # noqa: E402
 
-# Mode codes — mirror nldpe_ref (keep the spec's one source of truth).
+# Mode codes — mirror dpe/utils/nldpe.py (keep the spec's one source of truth).
 MODE_REGULAR, MODE_ACTIVATION, MODE_EXP, MODE_LOG = 0, 1, 2, 3
 
 
@@ -333,7 +333,7 @@ def cycle_model(M: int, R: int, C: int, P: int = 8, BUF: int = 40, *,
 
     `rows` / `cols` (keyword-only) are the P29 pass extent: the rows streamed in and the
     columns drained per pass when only part of the R x C array is in use (1 <= rows <= R,
-    1 <= cols <= C). P29 (dpe_nldpe.md v2.0.3) is implemented in the primitive RTL
+    1 <= cols <= C). P29 (nldpe.md v2.0.3) is implemented in the primitive RTL
     (parameters ROWS_USED / COLS_USED) and in `NldpeDpe(rows_used=, cols_used=)`; primitive
     GATE 2 holds in both extents (2026-10-08).
     """

@@ -292,7 +292,7 @@ E6 and E7 pass beside the PV DIMM; it does not touch them.
 | accumulator `softmax_online_acc` | `softmax_online_acc.v` | 1 | $2 N_{OC}$ | the datapath of `v2/sim/rtl/att_ocarry_top.v`, plus stream inputs, credits and an O row reader |
 | controller `att_ctrl` | `att_ctrl.v` | 1 | 0 | new |
 | top `att_head` | `att_head.v` | 1 | 0 | wiring |
-| crossbar `dpe` | `dpe/rtl/dpe_nldpe.v` (behavioral) / `dpe/rtl/dpe_blackbox.v` (the hard block) | every crossbar | 1 | certified |
+| crossbar `dpe` | `dpe/rtl/nldpe.v` (behavioral) / `dpe/rtl/nldpe_blackbox.v` (the hard block) | every crossbar | 1 | certified |
 | FIFO (1W1R, any depth) | `att_fifo.v` | inside the softmax and the accumulator | 0 | `v2/sim/rtl/att_fifo.v` |
 
 Crossbars per head ($H = 1$ on every row) [derived]:

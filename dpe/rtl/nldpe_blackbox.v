@@ -1,5 +1,5 @@
 // ============================================================================
-// dpe_blackbox.v — NL-DPE crossbar primitive, VTR source: the port surface of the `dpe` hard block only, no body.
+// nldpe_blackbox.v — NL-DPE crossbar primitive, VTR source: the port surface of the `dpe` hard block only, no body.
 //
 // Contract: dpe/spec/xbar.md §3 (the row-parallel bit-plane interface). Forked 2026-10-23 from v2's black box
 // (git show v2-final:v2/experiment/rtl/dpe_blackbox.v): data_in is R bits
@@ -8,7 +8,7 @@
 // In the VTR flow every bare `dpe` instance of a VTR twin binds to the architecture's <model name="dpe"> (the `wc`
 // block of vtr/arch/nl_dpe_<R>x<C>_auto.xml, data_in R pins, data_out C pins); Parmys takes the widths from the
 // XML, so this file never enters a circuit. It is the port contract the twins are checked against
-// (rtl/tools/check_twins.py: these ports == dpe_nldpe.v's, the widths by the same expressions; every VTR twin elaborates
+// (rtl/tools/check_twins.py: these ports == nldpe.v's, the widths by the same expressions; every VTR twin elaborates
 // against it, and the width gate elaborates the head at an R != C build with these defaults overridden).
 // ============================================================================
 

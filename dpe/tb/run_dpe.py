@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""run_dpe.py — the `dpe` behavior model (dpe/rtl/dpe_nldpe.v) against the block model (dpe/utils/nldpe.py).
+"""run_dpe.py — the `dpe` behavior model (dpe/rtl/nldpe.v) against the block model (dpe/utils/nldpe.py).
 
 Every case runs dpe/tb/tb_dpe.v under iverilog and passes when the testbench finishes without an error and every logged
 event and drained plane equals the model's: the pass events of nldpe.pass_events (plus MSB_SA_Ready's fall = load_start
@@ -31,7 +31,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))                       # the repository root: imports are package paths
 from dpe.utils import nldpe  # noqa: E402
 
-RTL = ROOT / "dpe" / "rtl" / "dpe_nldpe.v"
+RTL = ROOT / "dpe" / "rtl" / "nldpe.v"
 TB = HERE / "tb_dpe.v"
 EV_RE = re.compile(r"^EV (\d+) (\d+) (\w+)$", re.M)
 OUT_RE = re.compile(r"^OUT (\d+) (\d+) ([0-9a-fA-Fxz]+)$", re.M)
@@ -165,8 +165,8 @@ def main() -> int:
                 mutated = mutated.replace(old, new)
             m = work / "mutants" / re.sub(r"\W+", "_", label)
             m.mkdir(parents=True, exist_ok=True)
-            (m / "dpe_nldpe.v").write_text(mutated)
-            caught = bool(run_case(case, *byName[case], m, rtl=m / "dpe_nldpe.v"))
+            (m / "nldpe.v").write_text(mutated)
+            caught = bool(run_case(case, *byName[case], m, rtl=m / "nldpe.v"))
             print(f"  mutant {label:21s} {'caught' if caught else 'MISSED'} by {case}")
             fails += not caught
     print(f"run_dpe: {'ALL PASS' if not fails else f'{fails} FAILED'}")

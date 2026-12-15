@@ -19,7 +19,7 @@ NL log-domain safe softmax (per row, integer; S must be a power of two)
 
 Transcribed from the locked NL contract of `softmax_study/SOFTMAX_STUDY.md`
 (§1 mapping, §4 formulas) and `softmax_study/run_softmax_smoke.py::oracle_nl`,
-re-expressed with the v2 ACAM forms (`v2/sim/spec/dpe_nldpe.md` §6 F3 / P16 / P24).
+re-expressed with the v2 ACAM forms (`v2/sim/spec/nldpe.md` §6 F3 / P16 / P24).
 For `exp_input` in [-128, 0] the v2 EXP form and the study's
 `(1 + v + v^2//2) & 0xFF` are bit-identical (result in [0, 8065], no int32
 clamp reachable).
@@ -49,7 +49,7 @@ import numpy as np
 
 # Make the sibling oracle module importable regardless of cwd.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from dpe.utils import nldpe_ref as ref  # noqa: E402
+from dpe.utils import nldpe as ref  # noqa: E402
 
 
 def softmax_elementwise_view(scores: np.ndarray) -> np.ndarray:

@@ -1,5 +1,5 @@
 // ============================================================================
-// tb_dpe.v — testbench of the `dpe` behavior model (dpe/rtl/dpe_nldpe.v, dpe/spec/xbar.md). The runner
+// tb_dpe.v — testbench of the `dpe` behavior model (dpe/rtl/nldpe.v, dpe/spec/xbar.md). The runner
 // dpe/tb/run_dpe.py writes the case files and compares this testbench's lines with the block model (dpe/utils/nldpe.py).
 //
 // The producer: pass m is offered at cycle offer_m; its burst starts at the first cycle >= offer_m with MSB_SA_Ready

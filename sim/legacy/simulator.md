@@ -173,7 +173,7 @@ is `dpe/spec/xbar.md`). Its configuration:
 NL-DPE the output stage is the ACAM, with the modes REGULAR, EXP and LOG; a mode the platform's output stage does not
 have is rejected. One call, `run(x, tReady)`, does all of this:
 - **Values:** an int8 MAC to int32, then the ACAM form of the mode ($\mathrm{trunc8}$, $\mathrm{EXP}$ or
-  $\mathrm{LOG}$). This is the certified integer math (`nldpe_ref`, through the block model).
+  $\mathrm{LOG}$). This is the certified integer math (the block model's).
 - **Timing:** the bit-plane pass rule (user, 2026-10-21/22), one pass at a time, on the crossbar's own state:
 
   ```text
@@ -322,7 +322,7 @@ sim/legacy/            this model (its README.md is the map and the rules of the
   platform/              platform (+ azure_lily.json; sim/nl_dpe.json), prices, area; rows (a run priced into a DSE
                          row), breakdown (latency by phase, energy by role, area by component)
   tests/                 the module tests (f2_check.py runs them)
-dpe/rtl/, dpe/spec/    the crossbar: dpe_nldpe.v, dpe_blackbox.v; xbar.md
+dpe/rtl/, dpe/spec/    the crossbar: nldpe.v, nldpe_blackbox.v; xbar.md
 rtl/                   the modules built on it (rtl/README.md): spec/<module>.md; sim/ and vtr/, the twins;
                        tb/<module>/ with cases.py (the case writer: stimulus -> model run -> GATE 1 against the
                        oracle -> the testbench's expected files, with the weights as $readmemh files the testbench
@@ -339,7 +339,7 @@ vtr/                   arch/, clock.sdc, the runner, the DSE driver, the watcher
 | pinned against | Each model records the sha256 of the RTL sources its last GATE 2 passed on. A changed RTL marks the model stale until the gate passes again. |
 | basis | A `Report` carries the basis of each module. A workload result is model-only if any module or any arrival pattern in it is. |
 | timing-only | `values=False` runs the same steps without the arithmetic; times and counts stay identical (I4). |
-| independence | The oracle imports no model code and the model imports no module oracle (`rtl/oracle/`). Only the case writer uses both. The block's values are the block model's (`dpe/utils/nldpe.py`, on `nldpe_ref`), checked against the RTL by `dpe/tb/run_dpe.py`. |
+| independence | The oracle imports no model code and the model imports no module oracle (`rtl/oracle/`). Only the case writer uses both. The block's values are the block model's (`dpe/utils/nldpe.py`), checked against the RTL by `dpe/tb/run_dpe.py`. |
 | no glue | Modules connect only through ports. A transform a connection needs belongs to a module. |
 
 ## 6 Scaling

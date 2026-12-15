@@ -13,7 +13,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
 from rtl.tools.rtl_gate2 import main  # noqa: E402
 
-RTL = [ROOT / "dpe/rtl/dpe_nldpe.v", ROOT / "rtl/sim/att_fifo.v", ROOT / "rtl/sim/gemm_top.v",
+RTL = [ROOT / "dpe/rtl/nldpe.v", ROOT / "rtl/sim/att_fifo.v", ROOT / "rtl/sim/gemm_top.v",
        ROOT / "rtl/sim/dimm_tile_top.v", ROOT / "rtl/sim/softmax_online_top.v",
        ROOT / "rtl/sim/softmax_online_acc.v", ROOT / "rtl/sim/att_ctrl.v", ROOT / "rtl/sim/att_head.v"]
 

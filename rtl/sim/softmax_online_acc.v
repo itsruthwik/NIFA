@@ -1,8 +1,8 @@
 // ============================================================================
 // softmax_online_acc.v — the online softmax's accumulator (v3, ip/softmax/acc_spec.md, the bit-plane pass).
-// SIMULATION twin: the behavior `dpe` (dpe/rtl/dpe_nldpe.v) in the two crossbar generate loops, weights through
+// SIMULATION twin: the behavior `dpe` (dpe/rtl/nldpe.v) in the two crossbar generate loops, weights through
 // the sim-only ports weight_in / weight_en (the testbench preloads them instead, PLAN R8). VTR twin
-// ip/softmax/rtl/vtr/softmax_online_acc.v (bare `dpe`, dpe_blackbox.v). Model: simulator/models/softmaxAccumulator.py.
+// ip/softmax/rtl/vtr/softmax_online_acc.v (bare `dpe`, nldpe_blackbox.v). Model: simulator/models/softmaxAccumulator.py.
 //
 // Rewritten 2026-10-23 for the bit-plane pass (spec §10 item 8) from the pre-bit-plane module (git show
 // 8acf73c:v3/ip/softmax/rtl/sim/softmax_online_acc.v). Kept: the two crossbar groups and their job order and

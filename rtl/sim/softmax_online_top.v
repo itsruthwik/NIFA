@@ -10,7 +10,7 @@
 // subtract and clamp at Q_W lanes into a double corner-turn and send one burst per window (the E5 window); the row
 // sums add per-plane counts; the carry's inputs and outputs are planes of the tables; E6 and E7 are plane windows.
 //
-// Behavioral simulation: compile with dpe/rtl/dpe_nldpe.v (the `dpe` model; the TB preloads the identity
+// Behavioral simulation: compile with dpe/rtl/nldpe.v (the `dpe` model; the TB preloads the identity
 // weights through the hierarchical paths below). The VTR twin is v3/ip/softmax/rtl/vtr/softmax_online_top.v: the
 // same modules and datapath with a bare `dpe` hard block (gate: v3/tools/check_twins.py).
 //

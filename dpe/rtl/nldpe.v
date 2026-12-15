@@ -1,5 +1,5 @@
 // ============================================================================
-// dpe_nldpe.v — NL-DPE crossbar primitive, behavior model (simulation twin)
+// nldpe.v — NL-DPE crossbar primitive, behavior model (simulation twin)
 //
 // Contract: dpe/spec/xbar.md (the row-parallel bit-plane interface, user 2026-10-21/22). Forked 2026-10-23 from
 // v2's clean-room model (git show v2-final:v2/sim/rtl/dpe_nldpe.v): the numeric contract is v2's, the interface and

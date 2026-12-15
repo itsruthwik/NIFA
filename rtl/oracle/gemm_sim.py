@@ -68,7 +68,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
 from rtl.oracle import nldpe_sim as dpe_sim  # noqa: E402
 from rtl.oracle import gemm_ref as ref  # noqa: E402
-from dpe.utils import nldpe_ref as nref  # noqa: E402  (self-test per-tile expectations only)
+from dpe.utils import nldpe as nref  # noqa: E402  (self-test per-tile expectations only)
 
 MODE_REGULAR = 0  # v0.3: the only tile mode at this level
 
@@ -146,7 +146,7 @@ def cycle_model(M: int, K: int, N: int, R: int = 256, C: int = 256,
       total         = T_fill + (M-1) * T_steady
       WR_CYC        = V*H*R*C
 
-    `pass_extent` (keyword-only, dpe_nldpe.md P29):
+    `pass_extent` (keyword-only, nldpe.md P29):
       "full" (default) — the certified contract above: every tile pass loads R
                          rows and drains C columns (RTL-witnessed, GATE 2).
       "used"           — a tile pass loads only the rows / drains only the
@@ -386,7 +386,7 @@ def _self_test() -> None:
     zero/extreme corners; I6 (V=1 ≡ primitive REGULAR); serializer
     sign-extension micro-tests; stationarity + determinism; T_steady step.
     Every case checks S, out8, used_cycles, and each tile's y/out8 against
-    `nldpe_ref` / `gemm_ref`.
+    `dpe/utils/nldpe.py` / `gemm_ref`.
     """
     rng = np.random.default_rng(20260917)
 

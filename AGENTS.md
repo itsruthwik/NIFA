@@ -7,10 +7,9 @@ Ruthwik since 2026-12-14 (taken over from a collaborator whose folders on the sh
 never depend on them).
 
 ## Layout
-- `dpe/` the NL-DPE block: `rtl/` (`dpe_nldpe.v` behavioral, `dpe_blackbox.v` the VTR port contract), `spec/xbar.md`,
+- `dpe/` the NL-DPE block: `rtl/` (`nldpe.v` behavioral, `nldpe_blackbox.v` the VTR port contract), `spec/xbar.md`,
   `tb/` (`tb_dpe.v`, `run_dpe.py`: the RTL against the model), `utils/nldpe.py` (the block model: function, timing,
-  cost) with `utils/nl_dpe.json` (every number about the block) and `utils/nldpe_ref.py` (the value oracle of one
-  pass). No Python packages here.
+  cost) with `utils/nl_dpe.json` (every number about the block). No Python packages here.
 - `vtr/` `arch/` (one arch XML per size, from `gen_arch.py`), `clock.sdc`, `space.py` (crossbar sizes and workload
   shapes, defined once), the flow (`smoke.py`, `vtr_dse.py`, `dse_resume.py`, `dse_watch.py`, `run_vtr.py`); runs
   write under `work/vtr/`; needs `VTR_ROOT`.

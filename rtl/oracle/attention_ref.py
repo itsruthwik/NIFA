@@ -12,7 +12,7 @@ Every stage is a certified oracle function except the three new contract pieces 
 rule, the score narrowing and the o-carry, charter §5.2–§5.4):
 
     projections  x8 = trunc8(X @ W)                    gemm_ref.compute_gemm (any V x H tiling)
-    log, sign    L  = ACAM_LOG(x8) = trunc8(x8 - 1)    nldpe_ref (V=1: LOG in the projection
+    log, sign    L  = ACAM_LOG(x8) = trunc8(x8 - 1)    nldpe     (V=1: LOG in the projection
                                                        pass, LOG(y) == LOG(trunc8(y)); V>1: pool)
                  s  = L[7] ^ &L[6:0]                   == (x8 < 0), exact (D3)
     QK tile      acc[m,n] = sum_k (-1)^(sQ[m,k]^sK[n,k]) * EXP_u8(trunc8(LQ[m,k] + LK[n,k]))
@@ -77,7 +77,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
 from rtl.oracle import dimm_ref  # noqa: E402
 from rtl.oracle import gemm_ref  # noqa: E402
-from dpe.utils import nldpe_ref as ref  # noqa: E402
+from dpe.utils import nldpe as ref  # noqa: E402
 from rtl.oracle import softmax_online_ref as sor  # noqa: E402
 
 SCORE_SHIFT = 5          # D1 (user, 2026-10-07)

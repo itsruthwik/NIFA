@@ -15,5 +15,5 @@ from rtl.tools.rtl_gate2 import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(tb=HERE / "tb_softmax_online_top.v",
-                  rtl=[ROOT / "dpe/rtl/dpe_nldpe.v", ROOT / "rtl/sim/softmax_online_top.v"],
+                  rtl=[ROOT / "dpe/rtl/nldpe.v", ROOT / "rtl/sim/softmax_online_top.v"],
                   top="tb_softmax_online_top", pass_mark="[tb_smol] PASS", name="run_softmax_rtl"))

@@ -15,5 +15,5 @@ from rtl.tools.rtl_gate2 import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(tb=HERE / "tb_gemm_top.v",
-                  rtl=[ROOT / "dpe/rtl/dpe_nldpe.v", ROOT / "rtl/sim/gemm_top.v"],
+                  rtl=[ROOT / "dpe/rtl/nldpe.v", ROOT / "rtl/sim/gemm_top.v"],
                   top="tb_gemm_top", pass_mark="[tb_gemm] PASS", name="run_gemm_gate2"))

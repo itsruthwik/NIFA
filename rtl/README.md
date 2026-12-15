@@ -5,7 +5,7 @@ extended.
 
 | module | file (in `sim/` and `vtr/`) | role | spec |
 |---|---|---|---|
-| crossbar | `dpe/rtl/dpe_nldpe.v` (behavioral) / `dpe/rtl/dpe_blackbox.v` (the hard block's port contract) | the `dpe` primitive: $R$ rows in, $C$ columns out, one bit plane per cycle, a pass of 18 cycles every 10 | `dpe/spec/xbar.md` |
+| crossbar | `dpe/rtl/nldpe.v` (behavioral) / `dpe/rtl/nldpe_blackbox.v` (the hard block's port contract) | the `dpe` primitive: $R$ rows in, $C$ columns out, one bit plane per cycle, a pass of 18 cycles every 10 | `dpe/spec/xbar.md` |
 | GEMM | `gemm_top.v` | $Y = \mathrm{trunc8}(XW)$ on $V \times H$ crossbar tiles; the projections and the FC layers | `spec/gemm.md` |
 | tiled DIMM | `dimm_tile_top.v` | a matrix product in the log domain ($QK^\top$, $PV$), with the LOG converters | `spec/dimm.md` |
 | online softmax | `softmax_online_top.v` | scores → $\log P$, $\log\alpha$, $\log l$ per key block | `spec/softmax.md` |

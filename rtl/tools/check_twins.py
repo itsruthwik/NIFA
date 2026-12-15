@@ -6,7 +6,7 @@ from the static check of v2/experiment/vtr/vtr_tops.py, set to v3's layout: each
 ip/<module>/rtl/sim/ (behavior `dpe` model, weight programming, probes) and ip/<module>/rtl/vtr/ (bare `dpe` hard
 blocks, never simulated). Checks:
 
-  dpe       the `dpe` ports of dpe/rtl/dpe_nldpe.v == dpe/rtl/dpe_blackbox.v, widths by the same
+  dpe       the `dpe` ports of dpe/rtl/nldpe.v == dpe/rtl/nldpe_blackbox.v, widths by the same
             expressions (R-bit data_in, C-bit data_out: the bit-plane interface, 2026-10-23) == the
             `<model name="dpe">` port set of every arch XML in vtr/arch/; the blackbox has no body; and
             vtr/gen_arch.py --check (the staged XMLs are its output)
@@ -23,7 +23,7 @@ blocks, never simulated). Checks:
             4 diff     the normalized twin difference (comments, blank lines and whitespace removed; positions
                        ignored) equals the recorded baseline rtl/tools/twin_baseline/<pair>.diff; after an intended
                        twin-only edit, re-record with --update and review the diff
-            5 elab     iverilog elaborates the simulation twin with dpe_nldpe.v and the VTR twin with dpe_blackbox.v
+            5 elab     iverilog elaborates the simulation twin with nldpe.v and the VTR twin with nldpe_blackbox.v
 
 Usage:
   python3 rtl/tools/check_twins.py               # gate every pair
@@ -65,8 +65,8 @@ IDENTICAL = (("lib", "att_fifo.v"), ("top", "att_ctrl.v"))
 # bare `dpe` instance sites per VTR file (vtr_tops.BARE_DPE_INSTANCES)
 BARE_DPE_INSTANCES = {"gemm_top.v": 1, "softmax_online_top.v": 1, "dimm_tile_top.v": 2, "softmax_online_acc.v": 2,
                       "att_head.v": 0}
-DPE_SIM = ROOT / "dpe" / "rtl" / "dpe_nldpe.v"
-DPE_VTR = ROOT / "dpe" / "rtl" / "dpe_blackbox.v"
+DPE_SIM = ROOT / "dpe" / "rtl" / "nldpe.v"
+DPE_VTR = ROOT / "dpe" / "rtl" / "nldpe_blackbox.v"
 
 
 def twin(folder: str, fname: str, side: str) -> Path:
@@ -272,7 +272,7 @@ def check_dpe(sim_text: str | None = None, bb_text: str | None = None) -> list:
         if {(d, n) for d, _, n in v} != xml:
             probs.append(f"dpe ports vs {arch.name} <model name=\"dpe\">: {sorted(xml ^ {(d, n) for d, _, n in v})}")
     if re.search(r"\balways\b|\bassign\b", strip_comments(bb_text)):
-        probs.append("dpe_blackbox.v has a body")
+        probs.append("nldpe_blackbox.v has a body")
     sp, bp = (dict((n, d) for n, d in header(modules(t)["dpe"])[0]) for t in (sim_text, bb_text))
     for k in ("KERNEL_WIDTH", "NUM_COLS"):
         if k not in bp or sp.get(k) != bp[k]:
@@ -297,7 +297,7 @@ def check_widths(build: tuple = WIDTH_BUILD) -> list:
     flags = head_overrides(build)
     probs = []
     with tempfile.TemporaryDirectory() as td:
-        bb = Path(td) / "dpe_blackbox.v"
+        bb = Path(td) / "nldpe_blackbox.v"
         bb.write_text(DPE_VTR.read_text().replace("parameter KERNEL_WIDTH = 256", f"parameter KERNEL_WIDTH = {R}")
                       .replace("parameter NUM_COLS     = 256", f"parameter NUM_COLS     = {C}"))
         for side, dpe in (("sim", DPE_SIM), ("vtr", bb)):
