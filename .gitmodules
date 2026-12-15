@@ -2,3 +2,7 @@
 	path = atlas
 	url = git@github.com:itsruthwik/atlas.git
 	branch = Max
+[submodule "jojo-track"]
+	path = jojo-track
+	url = https://github.com/itsruthwik/jojo-track.git
+	branch = nifa
