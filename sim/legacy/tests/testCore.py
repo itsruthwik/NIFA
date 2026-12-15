@@ -445,7 +445,7 @@ def testPlanes() -> int:
 
 def testIndependence() -> list:
     """The model stack imports no oracle code, no v2 kernel and no pricing (sim/legacy/simulator.md §5)."""
-    code = (f"import sys; sys.path.insert(0, {str(ROOT / "sim")!r})\n"
+    code = (f"import sys; sys.path.insert(0, {str(ROOT / 'sim')!r})\n"
             f"import {', '.join(MODEL_STACK)}\n"
             "mods = sorted(m for m in sys.modules if m.endswith('_ref') or m.endswith('_sim') or m in "
             "('pass_engine', 'cost', 'platforms') or m.startswith('legacy.platform') or m.startswith('dse'))\n"
