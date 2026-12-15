@@ -9,6 +9,7 @@ The functions read a Report and the workload's parts; nothing here re-runs a mod
 """
 from __future__ import annotations
 
+from dpe.utils import nldpe
 from sim.legacy.platform import area, prices
 from sim.legacy.platform.platform import Platform
 
@@ -49,5 +50,5 @@ def areaByComponent(clbCount: int, crossbars: int, memBlocks: int, R: int, C: in
     w, h = area.footprint(R, C)
     cells = dict(clb=clbCount, xbar=crossbars * w * h, mem=area.MEM_TILE_CELLS * memBlocks)
     total = sum(cells.values())
-    return dict(cells=cells, total_cells=total, total_mwta=total * area.MWTA_PER_CELL,
+    return dict(cells=cells, total_cells=total, total_mwta=total * nldpe.TILE["mwta_per_cell"],
                 shares={k: v / total for k, v in cells.items()}, tile_cells=w * h)

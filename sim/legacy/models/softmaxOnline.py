@@ -21,13 +21,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from dpe.utils.nldpe import NL_DPE_MODES
 from sim.legacy.framework.cycleMath import clog2, isPowerOfTwo, readyAt
 from sim.legacy.framework.errors import ContractError
 from sim.legacy.framework.module import Module, Need, checkRules
 from sim.legacy.framework.records import PortSpec, Step, planePort, valuePort
 from sim.legacy.framework.stages import Serial
 from sim.legacy.framework.trace import label
-from sim.legacy.framework.crossbar import NL_DPE_MODES, Crossbar
+from sim.legacy.framework.crossbar import Crossbar
 
 # named latencies (spec §5)
 FIFO_LAT = 1        # an input plane valid at t can be read from t + 1

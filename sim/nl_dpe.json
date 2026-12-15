@@ -14,16 +14,10 @@
     "dsp": {"multiply_accumulate_pj": 1.2}
   },
   "compute_tile": {
+    "block": "dpe",
+    "block_note": "the NL-DPE block: its components, port and tile from dpe/utils/nl_dpe.json, its rules from dpe/utils/nldpe.py; rows and cols are this platform's default size",
     "rows": 256,
-    "cols": 256,
-    "input_bit_slices": 8,
-    "port": {"energy_pj_per_bit": 0.0012375},
-    "crossbar":      {"area_um2_per_cell": 0.175994873046875, "energy_pj_per_cell": 0.000019989013671875},
-    "input_buffer":  {"area_um2_per_bit": 0.17294921875, "energy_pj_per_byte": 0.00495},
-    "output_buffer": {"area_um2_per_bit": 0.17294921875, "energy_pj_per_byte": 0.00495},
-    "buffer_note": "input buffer = one plane, R bits; output buffer = C outputs of P bits (user, 2026-10-27). 1.38359375 um^2 per 8-bit entry (nl_dpe/area_power.py: 0.0003542 mm^2 per 256 entries; 8 bits per entry, the NL-DPE paper) = 0.17294921875 um^2 per bit. Until 2026-10-27: buffer_size 256 entries per buffer.",
-    "acam":          {"area_um2_per_col": 162.226171875, "energy_pj_per_col": 0.17091796875,
-                      "modes": ["identity", "relu", "exp", "log"]}
+    "cols": 256
   },
   "resource_budgets": {
     "total_io": 2630,
@@ -32,14 +26,5 @@
     "total_mem": 264,
     "total_imc": 896,
     "total_softmax_lanes": 16
-  },
-  "footprint": {
-    "note": "the crossbar tile (local/dse/stage1/docs/experiment.md §5.1): the height from the pins (R + control in, C + status out, 60 per tile row), the width from the logic plus COFFE's local input crossbar for R + 7 inputs (coffe_flow_22nm/sweep_summary_full.csv, total_um2); no DAC (user, 2026-10-27)",
-    "control_pins": 7, "status_pins": 5,
-    "local_crossbar_um2": {
-      "64": 221.171477274, 
-      "128": 679.785877064, 
-      "256": 2080.0886326, 
-      "512": 7269.61884854}
   }
 }

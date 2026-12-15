@@ -13,23 +13,24 @@ sim/legacy/
   framework/ cycleMath (ceilDiv, clog2, isPowerOfTwo, readyAt) · errors · records (Window, Credit, PortSpec,
              PortEvent, Step, Counts, Resources, Report) · module (Module, Need, checkRules) · graph · engine ·
              stages (Serial, Buffer, Delay, Tree, Map, Fifo, Memory) · environment (Source, Sink) ·
-             crossbar (Geometry, Crossbar, CrossbarGroup, outputStage: the `dpe` primitive and the pass grammar) ·
+             crossbar (Crossbar, CrossbarGroup: the `dpe` primitive on the block model dpe/utils/nldpe.py) ·
              trace (Time, label, segments, breakdown: every time carries the chain of waits that set it, so a run's
              last event holds its critical path; sim/legacy/simulator.md §3.1)
   models/    the module models: gemm (gemm_top) · dimmTile (dimm_tile_top) · softmaxOnline (softmax_online_top) ·
              softmaxAccumulator (softmax_online_acc) · attentionController (att_ctrl);
              the workloads that wire them: fc · attentionHead
-  platform/  platform (Platform; nl_dpe.json, azure_lily.json) · prices (energy = counts x prices) ·
+  platform/  platform (Platform; sim/nl_dpe.json, azure_lily.json) · prices (energy = counts x prices) ·
              area (crossbars, memory blocks, VTR) · rows (a run priced into a DSE row) ·
              breakdown (latency by phase, energy by role, area by component)
   tests/     testCore, testTrace, testCrossbar, testGemm, testDimmTile, testSoftmaxOnline,
-             testSoftmaxAccumulator, testAttentionHead, testArea · corpus (the v2 corpora helpers)
+             testSoftmaxAccumulator, testAttentionHead, testArea · corpus (the v2 GEMM corpora helpers)
 ```
 
 The RTL-facing files stay beside the RTL: `rtl/spec/<module>.md`, `rtl/{sim,vtr}/<module>.v` and
 `rtl/tb/<module>/{cases,gen_cases}.py` (`rtl/tb/top/` for the head); the crossbar's are `dpe/spec/xbar.md` and
-`dpe/rtl/`. A case writer imports its model from this package. The closed-form witnesses the tests compare against
-(`rtl/oracle/nldpe_sim.py`, `rtl/oracle/gemm_sim.py`) sit next to the numpy oracles; they are never a model.
+`dpe/rtl/`, and the block model the crossbar runs on is `dpe/utils/nldpe.py`. A case writer imports its model from
+this package. The v2 witnesses (`rtl/oracle/nldpe_sim.py`, `rtl/oracle/gemm_sim.py`, the writer of testGemm's v2
+corpus) sit next to the numpy oracles; they are never a model.
 
 ## Rules of the code
 
@@ -63,7 +64,7 @@ from sim.legacy.models.fc import fc, result
 from sim.legacy.models.attentionHead import attentionHead, headParams
 
 # an FC layer: M rows of X[K] through W[K, N] on R x C crossbars
-p = Platform("nl_dpe", rows=256, cols=128)                          # prices and geometry (platform/nl_dpe.json)
+p = Platform("nl_dpe", rows=256, cols=128)                          # prices and geometry (sim/nl_dpe.json, the block's)
 rep = run(fc(512, 128, 256, 128, M=4, platform=p, withValues=False))
 rep.cycles, rep.totalResources.nCrossbars                           # 50 cycles, 2 crossbars
 prices.energy(rep.totalCounts, p)["e_total_pj"]                     # 336.51 pJ (e_pass_pj, e_adds_pj, ... apart)

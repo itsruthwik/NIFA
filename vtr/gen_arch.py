@@ -5,8 +5,8 @@ The template is vtr/arch/nl_dpe_128x64_auto.xml, itself a row-parallel XML: the 
 tile and the wc pb_type (v2's XMLs, the original template, left the tree on 2026-10-23, user: one vtr/arch/). One file
 per DSE config (vtr/space.py CONFIGS; 64x64 is one since 2026-10-23) and per extra size
 (SMOKE, none today), nl_dpe_<R>x<C>_auto.xml, changes only:
-  the wc tile      height H and width W (sim/legacy/platform/area.py footprint); area = the block's logic + local
-                   crossbar in MWTA (area.blockAreaMwta); the input split (user, 2026-10-23): I = the R data pins,
+  the wc tile      height H and width W (dpe/utils/nldpe.py tile_shape); area = the block's logic + local
+                   crossbar in MWTA (nldpe.block_area_mwta); the input split (user, 2026-10-23): I = the R data pins,
                    IC = the 7 control pins, both equivalent="none" (the data pins were swappable, equivalent="full",
                    until 2026-10-23 evening: VPR's post-route pin fix-up aborts on them, post_routing_pb_pin_fixup.cpp:559
                    '1 == cnt'; the area still pays for the local input crossbar, user); O = C + 5; the clock's
@@ -35,13 +35,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the repository root: imports are package paths
 from vtr.space import CONFIGS  # noqa: E402
-from sim.legacy.platform import area  # noqa: E402
+from dpe.utils import nldpe  # noqa: E402
 
 OUT = HERE / "arch"
 TEMPLATE = OUT / "nl_dpe_128x64_auto.xml"
 SMOKE: list = []                    # extra sizes outside the design space (64x64 was one until it joined, 2026-10-23)
 STAGED = CONFIGS + SMOKE
-CONTROL, STATUS = area.TILE["control_pins"], area.TILE["status_pins"]
+CONTROL, STATUS = nldpe.TILE["control_pins"], nldpe.TILE["status_pins"]
 FC_LINE = '\t\t<fc in_type="frac" in_val="0.15" out_type="frac" out_val="0.10" />\n'
 FC_BLOCK = ('\t\t<fc in_type="frac" in_val="0.15" out_type="frac" out_val="0.10">\n'
             '\t\t  <!-- clock pins do not connect to local routing (as the CLB tile) -->\n'
@@ -75,8 +75,8 @@ def blocks(text: str) -> tuple:
 def staged_text(R: int, C: int, template: str) -> str:
     """The XML of R x C from the template, a row-parallel XML: the wc tile's size and area, the data pin counts and
     the directs' bit indices follow R and C; everything else is the template's."""
-    w, h = area.footprint(R, C)
-    a = round(area.blockAreaMwta(R, C))
+    w, h = nldpe.tile_shape(R, C)
+    a = round(nldpe.block_area_mwta(R, C))
     r0 = int(re.search(r'<input name="data_in" num_pins="(\d+)"', template).group(1))     # the template's R
     c0 = int(re.search(r'<output name="data_out" num_pins="(\d+)"', template).group(1))   # and its C
     t = sub(template, r'<tile name="wc" height="\d+" width="\d+" area="\d+">',
@@ -123,12 +123,12 @@ def check_text(R: int, C: int, text: str, template: str) -> list:
         root = ET.fromstring(text)
     except ET.ParseError as e:
         return [f"not XML: {e}"]
-    w, h = area.footprint(R, C)
+    w, h = nldpe.tile_shape(R, C)
     tile = next(x for x in root.iter("tile") if x.get("name") == "wc")
     if (int(tile.get("width")), int(tile.get("height"))) != (w, h):
         probs.append(f"tile {tile.get('width')} x {tile.get('height')} (W x H), the rule gives {w} x {h}")
-    if int(tile.get("area")) != round(area.blockAreaMwta(R, C)):
-        probs.append(f"tile area {tile.get('area')} MWTA != {round(area.blockAreaMwta(R, C))}")
+    if int(tile.get("area")) != round(nldpe.block_area_mwta(R, C)):
+        probs.append(f"tile area {tile.get('area')} MWTA != {round(nldpe.block_area_mwta(R, C))}")
     sub_tile = tile.find("sub_tile")
     pins = {x.get("name"): int(x.get("num_pins")) for x in sub_tile if x.tag in ("input", "output", "clock")}
     want = {"I": R, "IC": CONTROL, "O": C + STATUS, "reset": 1, "clk": 1}
@@ -191,7 +191,7 @@ def write() -> int:
     for R, C in STAGED:
         path = OUT / f"nl_dpe_{R}x{C}_auto.xml"
         path.write_text(staged_text(R, C, template), encoding="utf-8")
-        w, h = area.footprint(R, C)
+        w, h = nldpe.tile_shape(R, C)
         print(f"  {path.name}: tile {h} x {w} (H x W) = {w * h} cells, I {R + CONTROL}, O {C + STATUS}")
     print(f"gen_arch: {len(STAGED)} XMLs -> {OUT}")
     return 0
@@ -226,7 +226,7 @@ def check() -> int:
           f"{len(STAGED)} XMLs: footprint, area, pins, Fc, directs, the diff from the template")
     # planted faults: each must give at least one problem
     good = staged_text(256, 128, template)
-    w, h = area.footprint(256, 128)
+    w, h = nldpe.tile_shape(256, 128)
     faults = {
         "a wrong height": good.replace(f'height="{h}" width="{w}"', f'height="{h + 1}" width="{w}"'),
         "a wrong pin count": good.replace('<input name="I" num_pins="256" equivalent="none"/>',

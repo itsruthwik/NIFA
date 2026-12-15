@@ -20,13 +20,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from dpe.utils.nldpe import NL_DPE_MODES
 from sim.legacy.framework.cycleMath import ceilDiv, clog2
 from sim.legacy.framework.errors import ContractError
 from sim.legacy.framework.module import Module, Need, checkRules
 from sim.legacy.framework.records import Step, planePort
 from sim.legacy.framework.stages import Delay, Tree
 from sim.legacy.framework.trace import label
-from sim.legacy.framework.crossbar import NL_DPE_MODES, CrossbarGroup
+from sim.legacy.framework.crossbar import CrossbarGroup
 
 SER_LAT = 1        # the output register (spec §5: L_W = TREE_PIPE + SER_LAT)
 

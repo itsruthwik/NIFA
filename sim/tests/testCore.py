@@ -4,24 +4,24 @@
 Regression (2026-10-20): `python core.py` stopped in Core.__init__: json.load on a string, then the JSON key
 buffer_size read as buf_size, then units, areas and energies built over all five COMPONENTS (also the output stage the
 tile does not have) and read from COMPONENTS' tuples instead of the tile.
-Regression (2026-10-27): Core("azure_lily") raised KeyError 'footprint' (only nl_dpe.json has the tile rule's block),
-so `python core.py`, which runs azure_lily, stopped.
+Regression (2026-10-27): Core("azure_lily") raised KeyError 'footprint' (then only nl_dpe.json had the tile rule), so
+`python core.py`, which runs azure_lily, stopped.
 Checks, for both platforms at their own size and at 1 x 1, 128 x 64, 64 x 128, 1000 x 17 (C not a multiple of the 16
 columns per ADC) and 1024 x 256: the components (acam or adc, never both), units, areas, per-event energies, modes and
-clock equal v3's Platform on v3's own configs exactly (but the ADC entry: one bit-slice of the whole bank, C
-conversions, where v3 keeps one conversion; user 2026-10-20), except the buffers (user 2026-10-27): the input buffer
-holds one plane (R bits), the output buffer the C outputs of P bits, each bit at 1/8 of v3's per-entry area (an entry
-is 8 bits, the NL-DPE paper), where v3 keeps buffer_size entries per buffer; the buffers' energy stays per byte. The
-units, areas and per-event energies equal the rules written out here; one pass's energy (CorePass.pass_energy_pj)
-equals v3's prices.passEnergyPj for rows used from 1 to R plus the port traffic (2026-10-30: v3's on NL-DPE; whole
-16-bit words at the same price per bit on Azure-Lily), the port words are the load and drain cycles, and three passes
-by hand; the crossbar tile (tile_shape: the
-larger pin side sets the height, the logic plus COFFE's local crossbar the width, no DAC) on the 9 DSE configs by hand,
-at the 60-pin and whole-column boundaries and with C > R, its errors (no footprint, R outside COFFE's table), and
-getters that change no state; program(): identity on square, wide and tall arrays, full and edge tiles zero-padded
-with int8 extremes, a stored copy, reprogramming, the modes each platform has, and the inputs it must reject; the
-name, a path and a dict load the same core; an unknown config raises FileNotFoundError;
-`python core.py` exits 0. Core checks no geometry (neither does Platform), so zero or negative sizes are not tested.
+clock equal v3's Platform (NL-DPE: both on the block model, dpe/utils/nldpe.py; Azure-Lily: on v3's own config, but the
+ADC entry: one bit-slice of the whole bank, C conversions, where v3 keeps one conversion, user 2026-10-20; and the
+buffers, user 2026-10-27: the input buffer holds one plane (R bits), the output buffer the C outputs of P bits, each bit
+at 1/8 of v3's per-entry area, an entry is 8 bits, where v3 keeps buffer_size entries per buffer; the buffers' energy
+stays per byte). The units, areas and per-event energies equal the rules written out here; one pass's energy
+(CorePass.pass_energy_pj) equals v3's prices.passEnergyPj for rows used from 1 to R plus the port traffic (2026-10-30:
+v3's on NL-DPE; whole 16-bit words at the same price per bit on Azure-Lily), the port words are the load and drain
+cycles, an NL-DPE pass alone takes 18 cycles (the block's pass rule), and three passes by hand; the crossbar tile
+(tile_shape) on the 9 DSE configs by hand and with C > R, its errors (no tile rule, R outside COFFE's table), and
+getters that change no state (the tile rule at its boundaries: sim/legacy/tests/testArea.py); program(): identity on
+square, wide and tall arrays, full and edge tiles zero-padded with int8 extremes, a stored copy, reprogramming, the
+modes each platform has, and the inputs it must reject; the name, a path and a dict load the same core; an unknown
+config raises FileNotFoundError; `python core.py` exits 0. Core checks no geometry (neither does Platform), so zero or
+negative sizes are not tested.
 Run: python3 sim/tests/testCore.py
 """
 from __future__ import annotations
@@ -38,12 +38,14 @@ sys.dont_write_bytecode = True                                     # no __pycach
 HERE = Path(__file__).resolve().parent
 SIM = HERE.parent
 sys.path[:0] = [str(SIM.parent)]                                  # the repository root: imports are package paths
+from dpe.utils import nldpe  # noqa: E402
 from sim import core  # noqa: E402
 from sim.legacy.platform import area, prices  # noqa: E402
 from sim.legacy.platform.platform import Platform  # noqa: E402
 
 CONFIGS = {"nl_dpe": SIM / "nl_dpe.json", "azure_lily": SIM / "azure_lily.json"}         # beside core.py
-LEGACY_CONFIGS = {name: SIM / "legacy" / "platform" / f"{name}.json" for name in CONFIGS}  # the legacy simulator's
+LEGACY_CONFIGS = {"nl_dpe": SIM / "nl_dpe.json",                                       # the legacy simulator's
+                  "azure_lily": SIM / "legacy" / "platform" / "azure_lily.json"}
 GEOMETRIES = (None, (1, 1), (128, 64), (64, 128), (1000, 17), (1024, 256))   # None: the JSON's own R x C
 AREA_KEY = {"crossbar": "area_um2_per_cell", "input_buffer": "area_um2_per_bit",
             "output_buffer": "area_um2_per_bit", "acam": "area_um2_per_col", "adc": "area_um2_per_adc"}
@@ -78,9 +80,9 @@ def testLoads() -> None:
 
 
 def testAgainstPlatform() -> int:
-    """Every config x geometry: the numbers of v3's Platform on v3's own config, compared exactly (the same
-    expressions), except the buffers: v3 keeps buffer_size entries per buffer, Core counts bits, each at 1/8 of v3's
-    per-entry area (an 8-bit entry); the buffers' energy per byte is v3's."""
+    """Every config x geometry: the numbers of v3's Platform, compared exactly (the same expressions), except
+    Azure-Lily's buffers: v3 keeps buffer_size entries per buffer, Core counts bits, each at 1/8 of v3's per-entry area
+    (an 8-bit entry); the buffers' energy per byte is v3's."""
     n = 0
     for name, path in CONFIGS.items():
         for g in GEOMETRIES:
@@ -89,7 +91,7 @@ def testAgainstPlatform() -> int:
             assert (c.rows, c.cols) == (p.rows, p.cols), (name, g)
             assert c.components.keys() == p.components.keys() == c.units.keys() == p.units.keys(), (name, g)
             for k in c.components:
-                if k in BUFFERS:
+                if k in BUFFERS and name == "azure_lily":
                     assert c.components[k]["area_um2_per_bit"] * 8 == p.components[k]["area_um2_per_entry"], (name, k)
                     assert c.components[k]["energy_pj_per_byte"] == p.components[k]["energy_pj_per_byte"], (name, k)
                 else:
@@ -112,6 +114,8 @@ def testRules() -> int:
     n = 0
     for name, path in CONFIGS.items():
         tile = json.loads(path.read_text(encoding="utf-8"))["compute_tile"]
+        if name == "nl_dpe":                                           # the block's components
+            tile = dict(tile, input_bit_slices=nldpe.P, **nldpe.COMPONENTS)
         stage = "acam" if name == "nl_dpe" else "adc"
         for g in GEOMETRIES:
             R, C = g or (tile["rows"], tile["cols"])
@@ -139,14 +143,14 @@ def testRules() -> int:
 
 def testPassEnergy() -> int:
     """One pass equals v3's prices.passEnergyPj (the same counting rule) on both platforms, every geometry and rows used
-    from 1 to R, plus the port traffic: on NL-DPE v3's prices.passTrafficEnergyPj (P planes of the rows in use in, P
-    planes of every column out); on Azure-Lily's 16-bit port whole words at the same price per bit (2.5x below v3's
-    one block-RAM access per word, by design: user, 2026-10-30), at least one word in. The port words are the load
-    and drain cycles: NL-DPE 8 and 8 (interval 10) at any rows used; Azure-Lily 512 x 128 1 / 3 / 3 / 32 / 256 words in
-    at 1 / 5 / 6 / 64 / 512 rows, 64 out. Three passes by hand: NL-DPE 256 x 256 with 256 rows, Azure-Lily 512 x 128
-    with 512 rows, and NL-DPE 1024 x 64 with 64 rows (a conversion pass on a tall array: the input side follows the
-    rows, the rest is the whole array); the total is the sum of the parts; a platform without a port entry has a
-    row-parallel port and no traffic energy."""
+    from 1 to R, plus the port traffic: on NL-DPE v3's prices.passTrafficEnergyPj (P planes of the rows in use
+    in, P planes of every column out); on Azure-Lily's 16-bit port whole words at the same price per bit (2.5x
+    below v3's one block-RAM access per word, by design: user, 2026-10-30), at least one word in. The port words
+    are the load and drain cycles: NL-DPE 8 and 8 (interval 10) at any rows used; Azure-Lily 512 x 128 1 / 3 / 3
+    / 32 / 256 words in at 1 / 5 / 6 / 64 / 512 rows, 64 out; an NL-DPE pass alone takes 18 cycles. Three passes
+    by hand: NL-DPE 256 x 256 with 256 rows, Azure-Lily 512 x 128 with 512 rows, and NL-DPE 1024 x 64 with 64
+    rows (a conversion pass on a tall array: the input side follows the rows, the rest is the whole array); the
+    total is the sum of the parts."""
     n = 0
     for name, path in CONFIGS.items():
         for g in GEOMETRIES:
@@ -172,7 +176,7 @@ def testPassEnergy() -> int:
     nl = core.Core(str(CONFIGS["nl_dpe"]))                                 # 256 x 256
     for rows in (1, nl.rows):
         cyc = core.CorePass(nl, rows).pass_cycles
-        assert (cyc["load"], cyc["drain"], cyc["interval"]) == (8, 8, 10), (rows, cyc)
+        assert (cyc["load"], cyc["drain"], cyc["interval"], cyc["per_pass"]) == (8, 8, 10, 18), (rows, cyc)
     al = core.Core(str(CONFIGS["azure_lily"]))                             # 512 x 128
     for rows, words_in in ((1, 1), (5, 3), (6, 3), (64, 32), (512, 256)):
         assert core.CorePass(al, rows).port_words == (words_in, 64), (rows, core.CorePass(al, rows).port_words)
@@ -183,18 +187,13 @@ def testPassEnergy() -> int:
         assert math.isclose(e["port"], port, rel_tol=1e-12), (name, R, C, e["port"])
         assert math.isclose(e["total"], total, rel_tol=1e-12), (name, R, C, e["total"])
         assert math.isclose(e["total"], sum(v for k, v in e.items() if k != "total"), rel_tol=1e-12), (name, R, C)
-    data = json.loads(CONFIGS["nl_dpe"].read_text(encoding="utf-8"))
-    del data["compute_tile"]["port"]
-    bare = core.CorePass(core.Core(data, rows=64, cols=64), 64)
-    assert bare.port_words == (8, 8) and bare.pass_energy_pj["port"] == 0.0, (bare.port_words, bare.pass_energy_pj)
     return n
 
 
 def testTile() -> int:
     """The crossbar tile (user, 2026-10-27): the 9 DSE configs by hand, one block written out (512 x 128: 1.977
-    columns); v3's area.footprint and its block area agree on all 9 (v3 took the same rule the same day); the height at
-    the 60-pin boundary on either side and from the output side when C > R; the width at a whole-column boundary;
-    getters that change no state; no tile without a footprint (azure_lily, which loads) or for an R outside COFFE's
+    columns); v3's area.footprint and its block area agree on all 9; the height from the output side when C > R;
+    getters that change no state; no tile without a tile rule (azure_lily, which loads) or for an R outside COFFE's
     table."""
     n = 0
     for (R, C), (w, h) in DSE_TILES.items():
@@ -203,8 +202,8 @@ def testTile() -> int:
         assert c.total_block_area_mwta == w * h * 66117, (R, C)
         assert math.isclose(c.total_block_area_um2, w * h * 66117 * 0.033864, rel_tol=1e-12), (R, C)
         assert area.footprint(R, C) == (w, h) and area.areaWcMwta(1, R, C) == c.total_block_area_mwta, (R, C)
-        xbar = c.footprint["local_crossbar_um2"][str(R)]
-        assert math.isclose((c.total_logic_area_um2 + xbar) / 0.033864, area.blockAreaMwta(R, C), rel_tol=1e-12), (R, C)
+        xbar = nldpe.local_crossbar_um2(R)
+        assert math.isclose((c.total_logic_area_um2 + xbar) / 0.033864, nldpe.block_area_mwta(R, C), rel_tol=1e-12)
         n += 1
     # 512 x 128 written out: cells, ACAM, 512 + 1024 buffer bits, COFFE's local crossbar for 519 inputs; 9 rows of pins
     block = 512 * 128 * 0.175994873046875 + 128 * 162.226171875 + (512 + 1024) * 1.38359375 / 8 + 7269.61884854
@@ -212,22 +211,8 @@ def testTile() -> int:
     assert math.isclose(core.Core("nl_dpe", rows=512, cols=128).total_logic_area_um2 + 7269.61884854, block,
                         rel_tol=1e-12)
 
-    base = json.loads(CONFIGS["nl_dpe"].read_text(encoding="utf-8"))
-
-    def variant(**xbar) -> dict:                                       # nl_dpe.json with more COFFE rows
-        d = json.loads(json.dumps(base))
-        d["footprint"]["local_crossbar_um2"].update({k[1:]: v for k, v in xbar.items()})
-        return d
-
-    pins = variant(r53=221.171477274, r54=221.171477274)
-    for R, C, h in ((53, 8, 1), (54, 8, 2), (53, 55, 1), (53, 56, 2), (64, 128, 3)):   # 60 / 61 pins on each side
-        assert core.Core(pins, rows=R, cols=C).tile_shape[1] == h, (R, C, h)
-        n += 1
-    logic = core.Core("nl_dpe", rows=64, cols=64).total_logic_area_um2  # 64 x 64: H = 2; 3 columns hold 6 cells
-    whole = 6 * 66117 * 0.033864 - logic
-    for delta, w in ((-0.01, 3), (0.01, 4)):
-        assert core.Core(variant(r64=whole + delta), rows=64, cols=64).tile_shape == (w, 2), (delta, w)
-        n += 1
+    assert core.Core("nl_dpe", rows=64, cols=128).tile_shape[1] == 3                # C > R: 133 output pins
+    n += 1
 
     c = core.Core("nl_dpe", rows=512, cols=128)
     before = dict(vars(c))
@@ -236,8 +221,8 @@ def testTile() -> int:
     assert vars(c) == before and c.tile_shape == first, "a getter changed the core"
 
     a = core.Core("azure_lily")                                       # the regression: it loads
-    assert a.footprint is None and a.units["input_buffer"] == 512 and a.units["output_buffer"] == 128 * 8
-    for what, fn in (("azure_lily (no footprint)", lambda: a.tile_shape),
+    assert a.input_pins is None and a.units["input_buffer"] == 512 and a.units["output_buffer"] == 128 * 8
+    for what, fn in (("azure_lily (no tile rule)", lambda: a.tile_shape),
                      ("R = 1024 (outside COFFE's table)", lambda: core.Core("nl_dpe", rows=1024, cols=64).tile_shape),
                      ("R = 100 (outside COFFE's table)", lambda: core.Core("nl_dpe", rows=100, cols=64).tile_shape)):
         try:
@@ -319,11 +304,11 @@ def main() -> int:
           "buffer bits at 512 x 128)")
     n = testPassEnergy()
     print(f"  pass      PASS  ({n} passes equal v3's prices.passEnergyPj plus the port traffic (v3's on NL-DPE, 16-bit "
-          "words on Azure-Lily); port words = load and drain cycles; 65.6398, 2411.6064, 24.26995 pJ by hand; no port "
-          "entry, no traffic)")
+          "words on Azure-Lily); port words = load and drain cycles; 18 cycles alone; 65.6398, 2411.6064, 24.26995 pJ "
+          "by hand)")
     n = testTile()
-    print(f"  tile      PASS  ({n} checks: the 9 DSE tiles by hand and equal to v3's, block areas too; 60-pin and "
-          "whole-column boundaries; C > R; stateless getters; no tile without a footprint or outside COFFE)")
+    print(f"  tile      PASS  ({n} checks: the 9 DSE tiles by hand and equal to v3's, block areas too; C > R; "
+          "stateless getters; no tile without a tile rule or outside COFFE)")
     n = testProgram()
     print(f"  program   PASS  ({n} tiles exact on 5 arrays; identity, copy, reprogram, modes per platform, 9 bad inputs)")
     print("core: ALL PASS")

@@ -6,6 +6,7 @@ data format of the results, not Python names.
 """
 from __future__ import annotations
 
+from dpe.utils import nldpe
 from sim.legacy.platform.breakdown import energyByRole
 from sim.legacy.framework.engine import run
 from sim.legacy.platform import area, prices
@@ -13,7 +14,7 @@ from sim.legacy.platform.platform import Platform
 from sim.legacy.models.attentionHead import attentionHead, headParams
 from sim.legacy.models.fc import fc
 
-UM2_PER_MWTA = 0.033864
+UM2_PER_MWTA = nldpe.TILE["um2_per_mwta"]
 ATTENTION_ROLES = ("gemm", "qk", "sm", "pv", "acc")      # the roles priced apart in an attention row
 
 
@@ -66,7 +67,7 @@ def attentionRow(name: str, nseq: int, dModel: int, d: int, R: int, C: int, vtr:
                mem_bits_model=sum(words * bits * k for words, bits, k in memories),
                mem_max_words=max(words for words, _, _ in memories),
                mem_blocks_model=area.predictedMemBlocks(rep.resources.values(), R, C))
-    row["area_mem_model_mwta"] = row["mem_blocks_model"] * area.MEM_TILE_CELLS * area.MWTA_PER_CELL
+    row["area_mem_model_mwta"] = row["mem_blocks_model"] * area.MEM_TILE_CELLS * nldpe.TILE["mwta_per_cell"]
     byRole = energyByRole(rep, platform)
     for role in ATTENTION_ROLES:
         row[f"e_{role}_pj"] = round(byRole.get(role, {}).get("e_total_pj", 0), 2)

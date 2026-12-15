@@ -167,12 +167,13 @@ plain comparison.
 
 ### 4.2 The crossbar primitive (`Crossbar`, `CrossbarGroup`)
 
-`Crossbar` models one `dpe` (`sim/legacy/framework/crossbar.py`; the charter is `dpe/spec/xbar.md`). Its configuration:
+`Crossbar` models one `dpe` (`sim/legacy/framework/crossbar.py`, on the block model `dpe/utils/nldpe.py`; the charter
+is `dpe/spec/xbar.md`). Its configuration:
 `R, C, P`, the weights (or identity), the output-stage mode and the extent (rows, columns; `architecture.md` §1). On
 NL-DPE the output stage is the ACAM, with the modes REGULAR, EXP and LOG; a mode the platform's output stage does not
 have is rejected. One call, `run(x, tReady)`, does all of this:
 - **Values:** an int8 MAC to int32, then the ACAM form of the mode ($\mathrm{trunc8}$, $\mathrm{EXP}$ or
-  $\mathrm{LOG}$). This is the certified integer math (`nldpe_ref`).
+  $\mathrm{LOG}$). This is the certified integer math (`nldpe_ref`, through the block model).
 - **Timing:** the bit-plane pass rule (user, 2026-10-21/22), one pass at a time, on the crossbar's own state:
 
   ```text
@@ -299,8 +300,9 @@ so any order gives the same values, times and counts. A test runs every workload
 - **Area:**
   - crossbars are exact: count × the tile footprint `area.footprint(R, C)`. Since 2026-10-22 this is the
     row-parallel rule of `experiment.md` §5.1: the height from the pins, the width from the logic plus COFFE's local
-    crossbar; its constants are in `platform/nl_dpe_tile.json`. Until then it was the arch XML's tile, which the v2
-    regression tests keep as `rule="legacy"` (a frozen table, so it survives the XML swap);
+    crossbar; the rule and its constants are the block model's (`dpe/utils/nldpe.py` `tile_shape`,
+    `dpe/utils/nl_dpe.json`). Until then it was the arch XML's tile, which the v2 regression tests keep as
+    `rule="legacy"` (a frozen table, `platform/legacy_tile.json`, so it survives the XML swap);
   - memory blocks are predicted (`area.predicted_mem_blocks`, 2026-10-15): every module lists its memories (words ×
     bits), each takes its cheapest dual-port mode of the arch's 20 Kb block (1024 × 20 or 2048 × 10: ⌈bits / 20⌉
     blocks up to 1024 words), and copies that share every address and write enable (`Resources.mem_shared`: the
@@ -314,10 +316,10 @@ so any order gives the same values, times and counts. A test runs every workload
 ```text
 sim/legacy/            this model (its README.md is the map and the rules of the code):
   framework/             cycleMath, errors, records, module, graph, engine, stages, environment (Source, Sink),
-                         crossbar (Geometry, Crossbar, CrossbarGroup, outputStage: the dpe primitive), trace
+                         crossbar (Crossbar, CrossbarGroup: the dpe primitive), trace
   models/                gemm, dimmTile, softmaxOnline, softmaxAccumulator, attentionController (the module
                          models); fc, attentionHead (the workloads that wire them)
-  platform/              platform (+ nl_dpe.json, azure_lily.json), prices, area; rows (a run priced into a DSE
+  platform/              platform (+ azure_lily.json; sim/nl_dpe.json), prices, area; rows (a run priced into a DSE
                          row), breakdown (latency by phase, energy by role, area by component)
   tests/                 the module tests (f2_check.py runs them)
 dpe/rtl/, dpe/spec/    the crossbar: dpe_nldpe.v, dpe_blackbox.v; xbar.md
@@ -337,7 +339,7 @@ vtr/                   arch/, clock.sdc, the runner, the DSE driver, the watcher
 | pinned against | Each model records the sha256 of the RTL sources its last GATE 2 passed on. A changed RTL marks the model stale until the gate passes again. |
 | basis | A `Report` carries the basis of each module. A workload result is model-only if any module or any arrival pattern in it is. |
 | timing-only | `values=False` runs the same steps without the arithmetic; times and counts stay identical (I4). |
-| independence | The oracle imports no model code and the model imports no oracle code. Only the case writer uses both. |
+| independence | The oracle imports no model code and the model imports no module oracle (`rtl/oracle/`). Only the case writer uses both. The block's values are the block model's (`dpe/utils/nldpe.py`, on `nldpe_ref`), checked against the RTL by `dpe/tb/run_dpe.py`. |
 | no glue | Modules connect only through ports. A transform a connection needs belongs to a module. |
 
 ## 6 Scaling
@@ -362,7 +364,7 @@ vtr/                   arch/, clock.sdc, the runner, the DSE driver, the watcher
 | GATE 1 (in each case writer) | the model's values at every stage == the oracle's, bit-exact |
 | GATE 2 (the RTL gates of `architecture.md` §7) | the RTL's values and every port event == the model's ($\Delta = 0$) |
 | counts | the testbench's crossbar pass counters per mode == the model's counts |
-| closed forms | back-to-back runs reproduce `nldpe_sim.cycle_model`, `gemm_sim.cycle_model`, `tile_cycle_model`, `softmax_online_cycle_model` and `ocarry_cycle_model` wherever the datapath is unchanged |
+| closed forms | back-to-back runs reproduce the crossbar's closed form (`dpe/spec/xbar.md` §5), `gemm_sim.cycle_model`, `tile_cycle_model`, `softmax_online_cycle_model` and `ocarry_cycle_model` wherever the datapath is unchanged |
 | determinism | random pick orders give identical Reports |
 | timing-only | values off: identical events and counts |
 | composition | a graph run as a module == the same graph flattened |

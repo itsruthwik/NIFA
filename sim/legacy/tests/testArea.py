@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""testArea.py — the crossbar tile (sim/legacy/platform/area.py; local/dse/stage1/docs/experiment.md §5.1, user 2026-10-22).
+"""testArea.py — the crossbar tile: the block model's (dpe/utils/nldpe.py) and area.py's rules on it
+(local/dse/stage1/docs/experiment.md §5.1, user 2026-10-22).
 
-  shape      tileShape at its edges: pins exactly on a multiple of 60 (H = k, not k + 1) and one over (k + 1); an area
-             of exactly k columns (W = k) and one MWTA over (k + 1); the larger pin side sets H (the outputs when
+  shape      nldpe.tile_fit at its edges: pins exactly on a multiple of 60 (H = k, not k + 1) and one over (k + 1);
+             an area of exactly k columns (W = k) and one MWTA over (k + 1); the larger pin side sets H (the outputs when
              C > R); a 1-pin, 1-MWTA block is 1 x 1; no pins, no area, a negative, NaN or infinite area is refused
-  logic      logicAreaUm2 on the 9 arrays equals the rule of 2026-10-27 written out from nl_dpe/area_power.py's
+  logic      nldpe.logic_area_um2 on the 9 arrays equals the rule of 2026-10-27 written out from nl_dpe/area_power.py's
              constants (the cells, the ACAM and its XOR, R + 8C buffer bits at 0.0003542 mm^2 per 256 entries of 8
              bits, no DAC; 1e-9 relative), and COFFE's logic_um2 (coffe_flow_22nm/sweep_summary_full.csv, quoted below,
              area_power.py's formula until 2026-10-27) less its two max(R, C) buffers and 4C DACs plus the new
              buffers (to its 0.1 um^2); one more column adds a cell column, an ACAM column and 8 buffer bits, one more
              row a cell row and 1 buffer bit
-  xbar       localCrossbarUm2 equals the CSV's total_um2 for R = 64, 128, 256, 512; any other R is refused
+  xbar       nldpe.local_crossbar_um2 equals the CSV's total_um2 for R = 64, 128, 256, 512; any other R is refused
   pins       the tile's 7 control and 5 status pins are the dpe block's ports besides data, clock and reset (the arch
              XML's nl_dpe pb_type and its wc tile: I = R data pins and IC = 7 control pins in, O = C + 5 out)
   footprint  the 9 row-parallel tiles worked out by hand, and again from the quoted CSV with integer pin arithmetic;
@@ -27,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from dpe.utils import nldpe  # noqa: E402
 from sim.legacy.platform import area  # noqa: E402
 
 CELL = 66117                                  # MWTA per grid cell (the CLB tile, 2239 um^2, routing included)
@@ -45,7 +47,7 @@ COFFE = ((64, 64, 11300.0, 221.171477274), (128, 64, 12198.0, 679.785877064), (1
 #   256x128 263 -> 5;  28,833 / 11,195 = 2.58 -> 3
 ROW_PARALLEL = {(64, 64): (3, 2), (128, 64): (2, 3), (128, 128): (4, 3), (256, 64): (2, 5), (256, 128): (3, 5),
                 (256, 256): (5, 5), (512, 64): (2, 9), (512, 128): (2, 9), (512, 256): (4, 9)}
-# v2's arch XMLs (removed 2026-10-23; the table is nl_dpe_tile.json legacy_footprint), as (W, H)
+# v2's arch XMLs (removed 2026-10-23; the table is legacy_tile.json), as (W, H)
 LEGACY = {(128, 64): (1, 5), (128, 128): (1, 11), (128, 256): (3, 7), (256, 64): (2, 3), (256, 128): (3, 4),
           (256, 256): (4, 6), (512, 64): (2, 4), (512, 128): (3, 5), (512, 256): (5, 6), (1024, 64): (1, 11),
           (1024, 128): (3, 7), (1024, 256): (5, 8)}
@@ -62,18 +64,18 @@ def refused(f) -> bool:
 def testShape() -> int:
     n = 0
     for k in (1, 2, 9):                                        # pins on a multiple of 60, and one over
-        assert area.tileShape(60 * k, 1, 1.0) == (1, k); n += 1
-        assert area.tileShape(60 * k + 1, 1, 1.0) == (1, k + 1); n += 1
-        assert area.tileShape(1, 60 * k, 1.0) == (1, k); n += 1           # the output side alone
+        assert nldpe.tile_fit(60 * k, 1, 1.0) == (1, k); n += 1
+        assert nldpe.tile_fit(60 * k + 1, 1, 1.0) == (1, k + 1); n += 1
+        assert nldpe.tile_fit(1, 60 * k, 1.0) == (1, k); n += 1           # the output side alone
     for h, k in ((1, 1), (1, 2), (3, 4), (9, 2)):              # an area of exactly k columns of height h, and 1 MWTA over
         pins = 60 * h
-        assert area.tileShape(pins, 5, float(k * h * CELL)) == (k, h); n += 1
-        assert area.tileShape(pins, 5, float(k * h * CELL + 1)) == (k + 1, h); n += 1
-    assert area.tileShape(71, 133, 1.0) == (1, 3); n += 1     # C > R: the outputs set H
-    assert area.tileShape(133, 71, 1.0) == (1, 3); n += 1
-    assert area.tileShape(1, 1, 1.0) == (1, 1); n += 1
+        assert nldpe.tile_fit(pins, 5, float(k * h * CELL)) == (k, h); n += 1
+        assert nldpe.tile_fit(pins, 5, float(k * h * CELL + 1)) == (k + 1, h); n += 1
+    assert nldpe.tile_fit(71, 133, 1.0) == (1, 3); n += 1     # C > R: the outputs set H
+    assert nldpe.tile_fit(133, 71, 1.0) == (1, 3); n += 1
+    assert nldpe.tile_fit(1, 1, 1.0) == (1, 1); n += 1
     for bad in ((0, 5, 1.0), (5, 0, 1.0), (-1, 5, 1.0), (5, 5, 0.0), (5, 5, -1.0), (5, 5, math.nan), (5, 5, math.inf)):
-        assert refused(lambda: area.tileShape(*bad)), bad; n += 1
+        assert refused(lambda: nldpe.tile_fit(*bad)), bad; n += 1
     return n
 
 
@@ -97,7 +99,7 @@ def testLogic() -> int:
     n = 0
     entry = 354.2 / 256                                         # um^2 per 8-bit buffer entry
     for R, C, logic, _ in COFFE:
-        got = area.logicAreaUm2(R, C)
+        got = nldpe.logic_area_um2(R, C)
         assert abs(got / logicRuleUm2(R, C) - 1) < 1e-9, (R, C, got, logicRuleUm2(R, C)); n += 1
         # COFFE's logic_um2 holds the old rule: less its buffers and DACs, plus the new buffers, it is the new logic
         moved = logic - 2 * max(R, C) * entry - 4 * C * 78.2 / 1024 + (R + 8 * C) * entry / 8
@@ -107,9 +109,9 @@ def testLogic() -> int:
     # one more column: a cell column, an ACAM column with its XOR, 8 output-buffer bits (no DAC column, and the
     # buffers no longer follow the larger side); one more row: a cell row and 1 input-buffer bit
     cellCol, cellRow = 11534 * 64 / 256 / 256, 11534 * 64 / 256 / 256
-    step = area.logicAreaUm2(64, 65) - area.logicAreaUm2(64, 64)
+    step = nldpe.logic_area_um2(64, 65) - nldpe.logic_area_um2(64, 64)
     assert abs(step - (cellCol + (41431 + 98.9) / 256 + 8 * entry / 8)) < 1e-9, step; n += 1
-    step = area.logicAreaUm2(65, 64) - area.logicAreaUm2(64, 64)
+    step = nldpe.logic_area_um2(65, 64) - nldpe.logic_area_um2(64, 64)
     assert abs(step - (cellRow + entry / 8)) < 1e-9, step; n += 1
     return n
 
@@ -117,9 +119,9 @@ def testLogic() -> int:
 def testCrossbar() -> int:
     n = 0
     for R, _, _, xbar in COFFE:
-        assert area.localCrossbarUm2(R) == xbar, (R, area.localCrossbarUm2(R), xbar); n += 1
+        assert nldpe.local_crossbar_um2(R) == xbar, (R, nldpe.local_crossbar_um2(R), xbar); n += 1
     for R in (0, 32, 65, 1024):
-        assert refused(lambda: area.localCrossbarUm2(R)), R; n += 1
+        assert refused(lambda: nldpe.local_crossbar_um2(R)), R; n += 1
     return n
 
 
@@ -130,7 +132,7 @@ def testPins() -> int:
     outs = {x.get("name"): int(x.get("num_pins")) for x in dpe.findall("output")}
     control = sum(v for k, v in ins.items() if k not in ("data_in", "reset"))
     status = sum(v for k, v in outs.items() if k != "data_out")
-    assert (control, status) == (area.TILE["control_pins"], area.TILE["status_pins"]) == (7, 5), (control, status)
+    assert (control, status) == (nldpe.TILE["control_pins"], nldpe.TILE["status_pins"]) == (7, 5), (control, status)
     tile = next(x for x in root.iter("tile") if x.get("name") == "wc")
     sub = tile.find("sub_tile")
     pins = {x.get("name"): int(x.get("num_pins")) for x in sub if x.tag in ("input", "output")}

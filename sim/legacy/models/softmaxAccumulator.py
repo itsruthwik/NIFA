@@ -22,11 +22,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from dpe.utils.nldpe import NL_DPE_MODES
 from sim.legacy.framework.cycleMath import ceilDiv, clog2, isPowerOfTwo, readyAt
 from sim.legacy.framework.module import Module, Need, checkRules
 from sim.legacy.framework.records import PortSpec, Step, planePort, valuePort
 from sim.legacy.framework.trace import label
-from sim.legacy.framework.crossbar import NL_DPE_MODES, CrossbarGroup
+from sim.legacy.framework.crossbar import CrossbarGroup
 
 # named latencies (spec §5)
 FIFO_LAT = 1        # an E8 word valid at t is counted in its FIFO from t + 1

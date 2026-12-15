@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
 """testCrossbar.py — gates of the crossbar model `Crossbar` / `CrossbarGroup` (dpe/spec/xbar.md; sim/legacy/simulator.md
-§4.2).
+§4.2) on the block model dpe/utils/nldpe.py, whose values its own self-test and dpe/tb/'s RTL testbench check.
 
-  corpus   the v2 crossbar corpora (default 96 cases, P29 162; GATE-2-certified on the v2 RTL): the values equal the
-           expected files (int32 y, every output byte, the drained window). The timing is the charter's closed form
-           (below): v2's kernels time the pre-bit-plane pass and stay value witnesses only (since 2026-10-22)
   closed   the charter's closed form, written here by hand (dpe/spec/xbar.md §5): back to back from cycle 0,
            load_start_m = (P + 2) m, every event at its offset, T(M) = (P + 2) M + P, over R, C, the extent, M
   gated    passes with readiness gaps: load_start_m = max(t_m, load_start_{m-1} + P + 2)
   bound    the output register never binds (acam_done = msb_fire + 1 on every pass), and the extent never changes
            the time
   group    CrossbarGroup(n) == n single crossbars in values; one timing state
-  forms    the four output forms at their edges
+  forms    each mode through Crossbar and CrossbarGroup, the bytes written out by hand (the extent included)
   domain   the RTL guard (extent), int8 inputs, the platform's modes (Azure-Lily: identity only)
   timing   values off: identical events and counts (I4)
-  mutants  each named latency + 1, and a wrong extent: the corpus check must fail
+  mutants  each named latency of the model + 1: the closed form check must fail
 Run: python3 sim/legacy/tests/testCrossbar.py
 """
 from __future__ import annotations
@@ -24,14 +21,11 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
 
 import sim.legacy.framework.crossbar as xb  # noqa: E402
+from dpe.utils import nldpe  # noqa: E402
 from sim.legacy.platform.platform import Platform  # noqa: E402
-from sim.legacy.tests import corpus  # noqa: E402
-
-MODE_NAME = {0: "REGULAR", 1: "ACTIVATION", 2: "EXP", 3: "LOG"}
 
 
 def closedForm(loadStart: int, P: int = 8) -> dict:
@@ -47,56 +41,6 @@ def schedule(ready: list, P: int = 8) -> list:
     for t in ready:
         out.append(max(t, 0) if not out else max(t, out[-1] + P + 2))
     return out
-
-
-def loadCase(d: Path, cj: dict) -> tuple:
-    """The v2 corpus case's weights and inputs (its stimuli are pre-bit-plane words: they are only data here). The rows past
-    the extent carry nonzero bytes: the model must read them as zero (P29), which the expected values assume."""
-    R, C, M, ru = cj["R"], cj["C"], cj["M"], cj["rows_used"]
-    W = corpus.readWords(d / "weights.mem").astype(np.uint8).view(np.int8).reshape(R, C)
-    wordsPerPass = -(-ru * 8 // cj["BUF"])
-    words = corpus.readWords(d / "act.mem").reshape(M, wordsPerPass)
-    X = np.random.default_rng(R * 1000 + ru).integers(1, 128, size=(M, R)).astype(np.int8)
-    for m in range(M):
-        X[m, :ru] = corpus.wordsToBytes(words[m], ru)
-    return W, X
-
-
-def checkCase(d: Path, cj: dict, rowsUsed=None) -> list:
-    """Problems of one corpus case (empty = pass)."""
-    W, X = loadCase(d, cj)
-    mode = MODE_NAME[cj["mode"]]
-    ru, cu, P = cj["rows_used"], cj["cols_used"], cj["P"]
-    crossbar = xb.Crossbar(cj["R"], cj["C"], P, mode=mode, rowsUsed=ru if rowsUsed is None else rowsUsed,
-                           colsUsed=cu, weights=W)
-    passes = [crossbar.run(X[m], 0) for m in range(cj["M"])]
-    problems = []
-    yExpected = np.load(d / "expected_y.npz")["y"]
-    outExpected = corpus.readOutLines(d / "expected_out.mem")
-    if not np.array_equal(np.stack([p.y for p in passes]), yExpected):
-        problems.append("y")
-    if not np.array_equal(np.stack([p.out for p in passes]), outExpected):
-        problems.append("output bytes")
-    if not all(np.array_equal(p.window.view(np.uint8), p.out[:cu]) for p in passes):
-        problems.append("drained window")
-    for m, (p, ls) in enumerate(zip(passes, schedule([0] * cj["M"], P))):
-        want = closedForm(ls, P)
-        if p.events != want:
-            problems.append(f"pass {m} events {p.events} != {want}")
-            break
-    if passes[-1].events["drain_end"] + 1 != (P + 2) * cj["M"] + P:
-        problems.append(f"cycles {passes[-1].events['drain_end'] + 1} != {(P + 2) * cj['M'] + P}")
-    return problems
-
-
-def testCorpus(names=("dpe", "dpe_p29")) -> int:
-    n = 0
-    for name in names:
-        cs = corpus.cases(corpus.ensure(name))
-        bad = [(d.name, pr) for d, cj in cs for pr in [checkCase(d, cj)] if pr]
-        assert not bad, f"{name}: {len(bad)} cases fail, first {bad[:3]}"
-        n += len(cs)
-    return n
 
 
 def testClosed() -> int:
@@ -140,7 +84,7 @@ def testBound(rng) -> int:
             crossbar = xb.Crossbar(R, C, rowsUsed=rows, colsUsed=cols, withValues=False)
             events[(rows, cols)] = [crossbar.run(None, t).events for t in ready]
             for e in events[(rows, cols)]:
-                assert e["acam_done"] == e["msb_fire"] + xb.ACAM_LAT, e
+                assert e["acam_done"] == e["msb_fire"] + nldpe.ACAM_LAT, e
             n += 1
         assert len({repr(v) for v in events.values()}) == 1, (R, C, ready)
     return n
@@ -165,20 +109,16 @@ def testGroup(rng) -> None:
 
 
 def testForms() -> None:
-    y = np.array([0, 1, -1, 127, 128, -128, -129, 255, 2 ** 31 - 1, -(2 ** 31), 3, -3, 2 ** 20], dtype=np.int64)
-    regular = xb.outputStage(y, "REGULAR")
-    assert list(regular[:8]) == [0, 1, 255, 127, 128, 128, 127, 255]
-    assert list(xb.outputStage(np.array([-5, 0, 5]), "ACTIVATION")) == [0, 0, 5]
-    assert list(xb.outputStage(np.array([0, 3, -3]), "EXP")) == [1, 8, 2]              # 1 + y + floor(y^2/2)
-    big = xb.outputStage(np.array([2 ** 20]), "EXP")                                   # 2^39 + ...: clipped to int32
-    assert int(big[0]) == (2 ** 31 - 1) & 0xFF
-    assert list(xb.outputStage(np.array([0, -(2 ** 31)]), "LOG")) == [255, 0]          # y - 1, clipped
-    for bad in ("relu", "SOFTMAX"):
-        try:
-            xb.outputStage(y, bad)
-        except ValueError:
-            continue
-        raise AssertionError(f"mode {bad} must be rejected")
+    """y = x W on 2 x 3 weights, the rows past the extent ignored: y = (-3, 0, 4); each form's bytes by hand."""
+    W = np.array([[1, 0, 2], [2, 0, -1], [9, 9, 9]], dtype=np.int8)                      # row 2 is past the extent
+    x = np.array([1, -2, 100], dtype=np.int8)
+    want = {"REGULAR": [253, 0, 4], "ACTIVATION": [0, 0, 4], "EXP": [2, 1, 13], "LOG": [252, 255, 3]}
+    for mode, bytes_ in want.items():                                                   # EXP: 1 - 3 + 4, 1, 1 + 4 + 8
+        one = xb.Crossbar(3, 3, mode=mode, rowsUsed=2, colsUsed=2, weights=W).run(x, 0)
+        group = xb.CrossbarGroup(2, 3, 3, mode=mode, rowsUsed=2, colsUsed=2, weights=np.stack([W, W])).run(
+            np.stack([x, x]), 0)
+        assert list(one.y) == [-3, 0, 4] and list(one.out) == bytes_, (mode, list(one.out))
+        assert list(one.window.view(np.uint8)) == bytes_[:2] and np.array_equal(group.out, [bytes_, bytes_]), mode
 
 
 def testDomain() -> None:
@@ -208,7 +148,7 @@ def testDomain() -> None:
     g = xb.CrossbarGroup.fromPlatform(nl, 2, mode="LOG", withValues=False)
     assert (g.R, g.C, g.P) == (128, 64, 8)
     # the pass rule does not depend on the platform's port width: P planes in, P planes out
-    assert (a.geometry.LOAD_CYC, a.geometry.OUTPUT_CYC) == (g.geometry.LOAD_CYC, g.geometry.OUTPUT_CYC) == (8, 8)
+    assert a.run(None, 0).events == g.run(None, 0).events == closedForm(0)
 
 
 def testTimingOnly(rng) -> None:
@@ -222,27 +162,23 @@ def testTimingOnly(rng) -> None:
 
 
 def testMutants() -> int:
-    """Each named latency + 1, and a wrong extent, must fail the corpus check."""
-    d = corpus.ensure("dpe_p29")
-    cs = corpus.cases(d)
-    p29 = next((dd, cj) for dd, cj in cs if cj["rows_used"] < cj["R"])
-    selected = [c for c in cs if c[1]["M"] >= 2][:6] + [p29]              # RDY_LAT acts from the second pass on
+    """Each named latency of the model + 1 must fail the closed form on two passes back to back (RDY_LAT acts from the
+    second pass on)."""
     caught = 0
     for name in ("FIRE_LAT", "ACAM_LAT", "DRAIN_LAT", "RDY_LAT"):
-        old = getattr(xb, name)
-        setattr(xb, name, old + 1)
+        old = getattr(nldpe, name)
+        setattr(nldpe, name, old + 1)
         try:
-            caught += any(checkCase(dd, cj) for dd, cj in selected)
+            crossbar = xb.Crossbar(8, 8, withValues=False)
+            caught += any(crossbar.run(None, 0).events != closedForm(10 * m) for m in range(2))
         finally:
-            setattr(xb, name, old)
-    caught += bool(checkCase(p29[0], p29[1], rowsUsed=p29[1]["R"]))        # full load where the extent is smaller
-    assert caught == 5, f"{caught}/5 mutants caught"
+            setattr(nldpe, name, old)
+    assert caught == 4, f"{caught}/4 mutants caught"
     return caught
 
 
 def main() -> int:
     rng = np.random.default_rng(20261014)
-    print(f"  corpus   PASS  {testCorpus()} cases (values == the expected files; events == the closed form)")
     print(f"  closed   PASS  {testClosed()} sweeps == the charter's closed form, T(M) = (P + 2) M + P")
     print(f"  gated    PASS  {testGated(rng)} ready sequences: load_start = max(t, previous + P + 2)")
     print(f"  bound    PASS  {testBound(rng)} runs: the output register never binds, the extent never changes time")
@@ -254,7 +190,7 @@ def main() -> int:
     print("  domain   PASS")
     testTimingOnly(rng)
     print("  timing   PASS")
-    print(f"  mutants  PASS  {testMutants()}/5 caught")
+    print(f"  mutants  PASS  {testMutants()}/4 caught")
     print("crossbar model: ALL PASS")
     return 0
 

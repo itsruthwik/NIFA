@@ -3,8 +3,8 @@
 
   core         testCore.py               records, stages, engine: hand-computed chain, determinism, composition, errors
   trace        testTrace.py              the traced times: every time carries the chain of waits that set it
-  crossbar     testCrossbar.py           the crossbar's values vs the v2 crossbar corpora, the pass rule's closed form
-                                         (dpe/spec/xbar.md, the bit-plane pass of 2026-10-22)
+  crossbar     testCrossbar.py           the crossbar on the block model: the pass rule's closed form, gaps, the
+                                         lock-step group, the domain, the latency mutants (dpe/spec/xbar.md)
   gemm         testGemm.py               gemm_top's values vs the v2 GEMM corpora, rtl/spec/gemm.md's closed form, the
                                          RTL structure
   area         testArea.py               the crossbar tile: the row-parallel rule at its edges, the 9 tiles, the legacy table
@@ -12,7 +12,7 @@
   softmax      testSoftmaxOnline.py      GATE 1, spec §5's core recurrence, the spec rules
   accumulator  testSoftmaxAccumulator.py GATE 1, spec §5's job rules, the spec rules
   head         testAttentionHead.py      GATE 1 on heads, the att_ctrl rules, the DSE builds' domain
-The crossbar and GEMM corpora are written on first use into work/corpus/ by the v2 generators in rtl/tb/.
+The GEMM corpora are written on first use into work/corpus/ by the v2 generator in rtl/tb/gemm/.
 Outputs: work/f2/<tag>/<test>.log, summary.txt. Exit 1 on any failure.
 Usage: python3 sim/legacy/f2_check.py [--tag T]
 """

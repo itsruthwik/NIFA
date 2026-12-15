@@ -1,7 +1,7 @@
 # `dpe` — the NL-DPE crossbar, row-parallel interface
 
-The block's model (`sim/legacy/framework/crossbar.py`) and both RTL files implement it: `dpe/rtl/dpe_nldpe.v`, the
-behavior model, and `dpe/rtl/dpe_blackbox.v`, the VTR port contract.
+The block's model (`dpe/utils/nldpe.py`, its numbers in `dpe/utils/nl_dpe.json`) and both RTL files implement it:
+`dpe/rtl/dpe_nldpe.v`, the behavior model, and `dpe/rtl/dpe_blackbox.v`, the VTR port contract.
 
 This spec replaces v2's interface and timing (`git show v2-final:v2/sim/spec/dpe_nldpe.md` §4–§5). It keeps v2's
 numeric contract unchanged (§2 and §6 there): int8 stationary weights, int8 inputs, an exact integer MAC into an
@@ -30,7 +30,7 @@ $$
 |---|---|---|
 | `KERNEL_WIDTH` | $R$ | rows |
 | `NUM_COLS` | $C$ | columns |
-| `PRECISION` | $P$ | bits per input and output element, 8 |
+| `PRECISION` | $P$ | bits per input and output element, 8 (`nl_dpe.json` `P`) |
 | `ROWS_USED`, `COLS_USED` | | the pass extent (P29), $1 \le$ `ROWS_USED` $\le R$, $1 \le$ `COLS_USED` $\le C$ |
 
 `DPE_BUF_WIDTH` (40) is removed: the data ports are $R$ and $C$ bits wide.
@@ -52,7 +52,8 @@ $$
 | `shift_add_bypass_ctrl` | 1 | out | tied 0 (v2) |
 | `clk`, `reset` | 1 each | in | |
 
-So a crossbar has $R + 7$ input pins and $C + 5$ output pins besides the clock and reset. These are the pins of the
+So a crossbar has $R + 7$ input pins and $C + 5$ output pins besides the clock and reset (`nl_dpe.json`
+`control_pins`, `status_pins`; `nldpe.pins`). These are the pins of the
 row-parallel tile (`local/dse/stage1/docs/experiment.md` §5.1).
 
 **Weights** are preloaded, never strobed (`PLAN.md` R8). The testbench writes every `weights[r·C + c]` and `mode_q`
@@ -112,8 +113,15 @@ For $M$ passes back to back from cycle 0, the last drain plane is at $10(M - 1) 
 
 ## 5 The model
 
-`sim/legacy/framework/crossbar.py`: `Crossbar` and `CrossbarGroup` (n crossbars in lock-step from one leader). One call
-gives a pass's values, its events (the timing rule above) and its counts.
+`dpe/utils/nldpe.py`, pure functions:
+- **function:** `pass_values` (the exact MAC, `trunc8` and the forms of `dpe/utils/nldpe_ref.py`, at the pass's
+  extent; `extent` is the RTL's guard);
+- **timing:** `pass_events`, the rule of §4 with the named latencies `FIRE_LAT`, `ACAM_LAT`, `DRAIN_LAT`, `RDY_LAT`;
+  `pass_cycles`, one pass in cycles;
+- **cost:** §6.
+
+The simulators run on it: `sim/legacy/framework/crossbar.py` (`Crossbar`, `CrossbarGroup`: n crossbars in lock-step,
+the traced times and the counts) and `sim/core.py` (`Core`, `CorePass`).
 
 The model's closed form, used by its tests, is:
 - passes back to back: `load_start`$_m$ = $\max(t_m, \text{load\_start}_{m-1} + P + 2)$;
@@ -122,21 +130,28 @@ The model's closed form, used by its tests, is:
 
 ## 6 Energy and area
 
-- **Energy per pass:** v2's prices (`sim/legacy/platform/prices.py`). The whole array fires; the input buffer is
-  charged per row used (P29); the output buffer and the drain per column. **The port traffic** (2026-10-23, user):
-  the port is $R$ bits in and $C$ bits out per cycle, so a pass moves $P$ planes of the rows in use in and $P$ planes
-  of every column out, priced per bit (`nl_dpe.json` `port`: the block-RAM access price per bit of its 40-bit port,
-  0.0495 / 40 pJ, so the term is continuous with the pre-bit-plane 40-bit words without their rounding).
-- **Area:** the row-parallel tile (`local/dse/stage1/docs/experiment.md` §5.1): the height from the $R + 7$ / $C + 5$ pins, the width
-  from the logic plus COFFE's local input crossbar.
+Every number is in `dpe/utils/nl_dpe.json` with its source; the rules are `nldpe.py`'s.
+
+- **Energy per pass** (`pass_energy_pj`): v2's prices. The whole array fires: the cells once per input plane, the
+  ACAM on every column, the output buffer per column; the input buffer is charged per row used (P29), each buffer
+  byte at its accesses per byte. **The port traffic** (`port_energy_pj`, 2026-10-23, user): the port is $R$ bits in
+  and $C$ bits out per cycle, so a pass moves $P$ planes of the rows in use in and $P$ planes of every column out,
+  priced per bit (`port`: the block-RAM access price per bit of its 40-bit port, so the term is continuous with the
+  pre-bit-plane 40-bit words without their rounding).
+- **Area** (`area_um2`, `logic_area_um2`): the cells, the ACAM with its XOR, the input buffer (one plane, $R$ bits)
+  and the output buffer ($C$ outputs of $P$ bits); no DAC.
+- **The tile** (`tile_shape`; `local/dse/stage1/docs/experiment.md` §5.1): the height from the $R + 7$ / $C + 5$ pins,
+  `pins_per_tile_row` per tile row; the width from the logic plus COFFE's local input crossbar (`local_crossbar_um2`,
+  for $R$ = 64, 128, 256, 512 only), in grid cells of `mwta_per_cell` MWTA.
 
 ## 7 Gates
 
-- **The model:** `sim/legacy/tests/testCrossbar.py` and `testTrace.py`:
-  - the closed form of §5, hand-written;
-  - the values against v2's corpora (the oracle is unchanged);
-  - the never-binding output register;
-  - the extent leaving the time unchanged.
-- **GATE 2:** the modules' 64×64 corpora exercise every crossbar. No crossbar-only RTL testbench runs
-  today.
+- **The model:** its self-test (`python3 dpe/utils/nldpe.py`): the values against the bit-serial sum written out at
+  every extent and form, §5's closed form, the 9 DSE tiles and two passes by hand.
+- **The RTL:** `dpe/tb/run_dpe.py` runs `dpe/tb/tb_dpe.v` (iverilog) against the model: every pass event, the status
+  pulses and every drained plane, at 64×64 and 16×40 (`P` = 8) and 64×64 (`P` = 4), in every mode, at full and
+  partial extents, back to back and offered late; planted faults in a copy of the RTL must fail.
+- **The simulators:** `sim/legacy/tests/testCrossbar.py` and `testTrace.py` (the closed form hand-written, the
+  never-binding output register, the extent leaving the time unchanged, the traced phases); `sim/tests/testCore.py`.
+- **GATE 2:** the modules' 64×64 corpora exercise every crossbar.
 - **VTR:** the head smoke at 128×64 with `vtr/arch/` (the crossbar count, Fmax, CLB, memory).

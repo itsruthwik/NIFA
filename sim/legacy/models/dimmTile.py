@@ -26,13 +26,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from dpe.utils.nldpe import NL_DPE_MODES, trunc8
 from sim.legacy.framework.cycleMath import clog2, isPowerOfTwo, readyAt
 from sim.legacy.framework.errors import ContractError
 from sim.legacy.framework.module import Module, Need, checkRules
 from sim.legacy.framework.records import PortSpec, Step, planePort, valuePort
 from sim.legacy.framework.stages import Buffer, Serial
 from sim.legacy.framework.trace import label
-from sim.legacy.framework.crossbar import NL_DPE_MODES, Crossbar, CrossbarGroup, trunc8
+from sim.legacy.framework.crossbar import Crossbar, CrossbarGroup
 
 # named latencies (spec §5)
 CONV_IN_LAT = 1     # a row's first port plane -> its converter burst
@@ -209,10 +210,10 @@ class DimmTileMath:
         I = self.d.I
         X = np.zeros((self.p.N_E, self.p.R), dtype=np.int8)
         if self.d.XADD:
-            X[:, :I] = trunc8(self.LA[aMatrix][m, k]).view(np.int8)
-            X[:, I:2 * I] = trunc8(self.LB[bMatrix][k, n]).view(np.int8)
+            X[:, :I] = trunc8(self.LA[aMatrix][m, k])
+            X[:, I:2 * I] = trunc8(self.LB[bMatrix][k, n])
         else:
-            X[:, :I] = trunc8(self.LA[aMatrix][m, k] + self.LB[bMatrix][k, n]).view(np.int8)
+            X[:, :I] = trunc8(self.LA[aMatrix][m, k] + self.LB[bMatrix][k, n])
         return X
 
     def waveOutput(self, aMatrix: int, bMatrix: int, wave: int, expBytes: np.ndarray) -> np.ndarray:

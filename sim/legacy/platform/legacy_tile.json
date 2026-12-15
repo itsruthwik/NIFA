@@ -1,0 +1,17 @@
+{
+  "note": "[W, H] of the wc tile in v3/vtr/arch/nl_dpe_<R>x<C>_auto.xml on 2026-10-22 (v2's XMLs, tools/copies.py ARCHS): the logic alone rounded to the nearest cell, no local crossbar; read by sim/legacy/platform/area.py footprint(rule=\"legacy\")",
+  "footprint": {
+    "128x64": [1, 5],
+    "128x128": [1, 11],
+    "128x256": [3, 7],
+    "256x64": [2, 3],
+    "256x128": [3, 4],
+    "256x256": [4, 6],
+    "512x64": [2, 4],
+    "512x128": [3, 5],
+    "512x256": [5, 6],
+    "1024x64": [1, 11],
+    "1024x128": [3, 7],
+    "1024x256": [5, 8]
+  }
+}
