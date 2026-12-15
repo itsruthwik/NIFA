@@ -1,6 +1,6 @@
 [submodule "atlas"]
 	path = atlas
-	url = git@github.com:itsruthwik/atlas.git
+	url = https://github.com/itsruthwik/atlas.git
 	branch = Max
 [submodule "jojo-track"]
 	path = jojo-track
