@@ -53,5 +53,5 @@ crossbar tile rule, Fmax from VTR (three seeds). The pages: `dse/results/stage1/
 This branch (`nifa++`) is the cleaned-up tree of the `v3/` experiment on `main`, laid out as the three folders above.
 Everything else that `main` carries (the earlier flows `rtl_flow/`, `softmax_study/`, the DSE-era scripts, the paper
 material, the ledger's full log) stayed there; `git log --follow` crosses the renames. The working rules for agents are
-in `CLAUDE.md`; plans, status and decisions in `jojo-track/` (the earlier ledger and notes are in its
+in `AGENTS.md`; plans, status and decisions in `jojo-track/` (the earlier ledger and notes are in its
 `archive/legacy-records/`).

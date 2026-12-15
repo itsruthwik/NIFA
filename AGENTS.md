@@ -1,4 +1,4 @@
-# CLAUDE.md — NIFA: the NL-DPE FPGA hard-block study (branch `nifa++`)
+ASK USER BEFORE EDITING THIS FILE.
 
 ## The project in one line
 Which crossbar size $R \times C$ makes the best NL-DPE (crossbar + ACAM) FPGA hard block for FC layers and one head
@@ -35,9 +35,10 @@ maintained: never depend on them).
 ### Source control
 
 - Commit freely on local only feature branches without asking.
-- Get user approval before touching any brnahc that is on remote.
+- Get user approval before touching any branch that is on remote.
 - Write plain imperative commit messages describing functional or architectural changes. No conventional-commit prefixes or scopes.
-- Keep local workflow rules, tracking terminology and workspace artifacts out of commit messages. Never include session trailers or links in commits or PR descriptions.
+- Keep local workflow rules, tracking terminology and workspace artifacts out of commit messages.
+- Never include session trailers or links in commits or PR descriptions. Add Co-Authored by line.
 
 ### Workspace isolation
 
