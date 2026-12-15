@@ -2,7 +2,8 @@
 
 | file | what it is |
 |---|---|
-| `arch/nl_dpe_<R>x<C>_auto.xml` | one FPGA architecture per crossbar size of `core/space.py`: the `wc` tile holds the `dpe` hard block (its footprint and area from `core/model/platform/area.py`) |
+| `arch/nl_dpe_<R>x<C>_auto.xml` | one FPGA architecture per crossbar size of `vtr/space.py`: the `wc` tile holds the `dpe` hard block (its footprint and area from `sim/legacy/platform/area.py`) |
+| `space.py` | the crossbar sizes $R \times C$ and the workload shapes, defined once |
 | `gen_arch.py` | writes the arch XMLs from the 128×64 template; `--check` gates them (rules, then planted faults) |
 | `clock.sdc` | the clock constraint every run uses |
 | `smoke.py` | one module or the head through VTR: `elab` (Parmys up to `opt -full`: the crossbar count, the memories' port shapes) and `flow` (run_vtr_flow.py: Parmys, ABC, VPR at one seed) |

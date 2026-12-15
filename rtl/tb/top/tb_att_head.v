@@ -2,7 +2,7 @@
 // tb_att_head.v — gate-H testbench of `att_head` (v3, top/spec.md §8). Case files are written by top/cases.py (model
 // run + GATE 1); the runner top/tb/run_head_rtl.py compares this testbench's event lines with the model's.
 //
-// The testbench is the head workload's environment (core/model/models/attentionHead.py):
+// The testbench is the head workload's environment (sim/legacy/models/attentionHead.py):
 //   X sources    every copy's token bursts at the cycles the model planned (x_rdy must be high in the first cycle)
 //   start        the start pulse at its planned cycle
 //   O sink       takes every E9 window (o_win.txt: one window per epilogue wave, 8 plane words of N_OC*I bits),

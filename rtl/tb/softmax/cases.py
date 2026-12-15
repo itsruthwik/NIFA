@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """cases.py — case writer of `softmax_online_top`: stimulus -> model run -> GATE 1 against the oracle -> the
-testbench's files (core/model/simulator.md §4.8; rtl/spec/softmax.md §8).
+testbench's files (sim/legacy/simulator.md §4.8; rtl/spec/softmax.md §8).
 
 The module's test graph: a score source (tiles on S_CH channels) and a start source -> `softmax_online_top` -> three
 sinks (log P, log a, log l), each returning its credit `creditLatency` cycles after a unit's last word. GATE 1
@@ -20,11 +20,11 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
 from rtl.oracle import softmax_online_ref as oref  # noqa: E402  (the oracle: used here only, never by the model)
 
-from core.model.framework.engine import portWords, run  # noqa: E402
-from core.model.framework.environment import Sink, Source  # noqa: E402
-from core.model.framework.graph import Graph  # noqa: E402
-from core.model.framework.records import planeWords, valueWords  # noqa: E402
-from core.model.models.softmaxOnline import SoftmaxOnline, SoftmaxOnlineParams  # noqa: E402
+from sim.legacy.framework.engine import portWords, run  # noqa: E402
+from sim.legacy.framework.environment import Sink, Source  # noqa: E402
+from sim.legacy.framework.graph import Graph  # noqa: E402
+from sim.legacy.framework.records import planeWords, valueWords  # noqa: E402
+from sim.legacy.models.softmaxOnline import SoftmaxOnline, SoftmaxOnlineParams  # noqa: E402
 
 STAGES = ("m_blk", "m_new", "log_a", "logp", "sp", "t", "e", "lprime", "lq", "log_l", "m", "log_l_final")
 

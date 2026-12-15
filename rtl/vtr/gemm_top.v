@@ -5,7 +5,7 @@
 // Hand-maintained twin of the simulation source ip/gemm/rtl/sim/gemm_top.v (same modules, parameters, datapath and
 // timing; contract v3/ip/gemm/spec.md, the bit-plane pass). The twins differ only in: every `dpe` is a bare instance
 // of the arch XML's hard block (vtr/arch/, data_in R pins, data_out C pins; port contract
-// core/rtl/dpe_blackbox.v); weights are preloaded configuration, so there are no weight_in / weight_en ports,
+// dpe/rtl/dpe_blackbox.v); weights are preloaded configuration, so there are no weight_in / weight_en ports,
 // no weight demux, `load_input_reg` is tied 0 and `data_in` is the act lane, zero-extended to R bits (rows >=
 // ROWS_USED read 0). The P29 extent (ROWS_USED / COLS_USED) is the hard block's configuration; the twin keeps the
 // parameters for parity. Consistency gate: tools/check_twins.py.

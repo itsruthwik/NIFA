@@ -1,11 +1,11 @@
 # rtl — one attention head on NL-DPE crossbars, as general modules
 
-The modules built on the NL-DPE crossbar; the crossbar itself (`dpe`) is in `core/`. Deferred: kept working, not
+The modules built on the NL-DPE crossbar; the crossbar itself (`dpe`) is in `dpe/`. Deferred: kept working, not
 extended.
 
 | module | file (in `sim/` and `vtr/`) | role | spec |
 |---|---|---|---|
-| crossbar | `core/rtl/dpe_nldpe.v` (behavioral) / `core/rtl/dpe_blackbox.v` (the hard block's port contract) | the `dpe` primitive: $R$ rows in, $C$ columns out, one bit plane per cycle, a pass of 18 cycles every 10 | `core/spec/xbar.md` |
+| crossbar | `dpe/rtl/dpe_nldpe.v` (behavioral) / `dpe/rtl/dpe_blackbox.v` (the hard block's port contract) | the `dpe` primitive: $R$ rows in, $C$ columns out, one bit plane per cycle, a pass of 18 cycles every 10 | `dpe/spec/xbar.md` |
 | GEMM | `gemm_top.v` | $Y = \mathrm{trunc8}(XW)$ on $V \times H$ crossbar tiles; the projections and the FC layers | `spec/gemm.md` |
 | tiled DIMM | `dimm_tile_top.v` | a matrix product in the log domain ($QK^\top$, $PV$), with the LOG converters | `spec/dimm.md` |
 | online softmax | `softmax_online_top.v` | scores → $\log P$, $\log\alpha$, $\log l$ per key block | `spec/softmax.md` |
@@ -23,9 +23,9 @@ and ports; the twin-only differences recorded in `tools/twin_baseline/`). The sy
 runtime products (`a*b`, `idx % N`, `x[i*W +: W]`) in a datapath, they become DSPs and set Fmax (`tools/lint_rtl.py`).
 
 **Verification.** Per module: `tb/<module>/gen_cases.py` writes a corpus of cases (the values from `oracle/`, the
-cycles from the block's model, `core/model/`) into `work/corpus/`, then `tb/<module>/run_*_rtl.py --stimuli DIR` simulates them
+cycles from the block's model, `sim/legacy/`) into `work/corpus/`, then `tb/<module>/run_*_rtl.py --stimuli DIR` simulates them
 with iverilog (values and events, 64×64 crossbars). `rtl/tools/check_head_params.py` proves the head's RTL and the
-model take the same parameters on every build of `core/space.py`. A VTR smoke of one module or the head:
+model take the same parameters on every build of `vtr/space.py`. A VTR smoke of one module or the head:
 `python3 vtr/smoke.py --module dimm --point qk_bert_tiny_128x64` (minutes to hours; the crossbar count must equal
 the expected one).
 

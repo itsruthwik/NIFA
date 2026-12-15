@@ -1,6 +1,6 @@
 // ============================================================================
 // dimm_tile_top.v — tiled DIMM (v3, contract ip/dimm/spec.md, the bit-plane pass). SIMULATION twin: behavior `dpe`
-// (core/rtl/dpe_nldpe.v) with weight programming on weight_in / weight_en (testbenches preload the weights,
+// (dpe/rtl/dpe_nldpe.v) with weight programming on weight_in / weight_en (testbenches preload the weights,
 // PLAN R8). VTR twin: ip/dimm/rtl/vtr/dimm_tile_top.v (bare `dpe`, no weight path). Model:
 // simulator/models/dimmTile.py.
 //

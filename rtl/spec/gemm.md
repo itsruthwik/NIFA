@@ -1,8 +1,8 @@
 # `gemm_top` — GEMM (v3 module spec)
 
-Status: 2026-10-22, written for the bit-plane pass (`core/spec/xbar.md`, `rtl/spec/architecture.md` §3.1). Until now
+Status: 2026-10-22, written for the bit-plane pass (`dpe/spec/xbar.md`, `rtl/spec/architecture.md` §3.1). Until now
 `gemm_top` was v2's certified module, unchanged (charter `git show v2-final:v2/sim/spec/gemm.md` v0.3: pre-bit-plane ports,
-a byte tree, a lane serializer). The behavior model `core/model/models/gemm.py` implements this spec. Both RTL twins
+a byte tree, a lane serializer). The behavior model `sim/legacy/models/gemm.py` implements this spec. Both RTL twins
 (`rtl/{sim,vtr}/gemm_top.v`) implement it since 2026-10-23 (on static gates; GATE 2 follows the VTR smoke). 2026-10-23:
 the port widths follow the extent ($V \cdot$
 `ROWS_USED` in, $H \cdot$ `COLS_USED` out), as the model and the corpora already do; the GEMM gets its own GATE-2
@@ -54,7 +54,7 @@ Guards (v2's): $K, N, R, C, P \ge 1$; the extent guard above (`g_bad_extent`).
 
 | name | value | rule |
 |---|---|---|
-| — | the pass rule | a row's burst at $t_b$ (in a cycle with `MSB_SA_Ready` high) is the tiles' `load_start` (`core/spec/xbar.md` §4) |
+| — | the pass rule | a row's burst at $t_b$ (in a cycle with `MSB_SA_Ready` high) is the tiles' `load_start` (`dpe/spec/xbar.md` §4) |
 | `TREE_PIPE` | $\lceil \log_2 V \rceil$ | registered bit-serial tree levels ($V > 1$) |
 | `SER_LAT` | 1 | the output register |
 | `L_W` | `TREE_PIPE` + `SER_LAT` | `drain_start` → the row's first output word |
@@ -74,7 +74,7 @@ bytes. Crossbars: $V H$.
 
 ## 7 Gates
 
-- **The model** (`core/model/tests/testGemm.py`):
+- **The model** (`sim/legacy/tests/testGemm.py`):
   - the v2 GEMM corpora's values (output bytes and the `S_col` probe);
   - every row's events equal the closed form of §5, written in the test;
   - late offers;

@@ -6,7 +6,7 @@ parameters. This gate evaluates the VTR twin `rtl/vtr/att_head.v` with them, sta
 its localparams, then every module instance's parameters, each completed with the module's own header defaults from
 its VTR twin. It checks:
   params    every parameter of every instance == the parameter of the matching module model in the simulator's head
-            graph (core/model/models/attentionHead.py), after the model's own defaults
+            graph (sim/legacy/models/attentionHead.py), after the model's own defaults
   names     every model parameter is an RTL parameter of that module (same names, PLAN R1)
   crossbars the RTL count (GEMMs V each, DIMM farms + LOG converters, softmax N_EXP + 2, accumulator 2 N_OC) == the
             simulator's headParams nXbar == the sum of the module models' crossbar resources
@@ -23,8 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
 from rtl.tools.check_twins import _paren_group, _split_top, header, modules, strip_comments  # noqa: E402
 from vtr.smoke import veval  # noqa: E402
-from core.space import CONFIGS, SHAPES  # noqa: E402
-from core.model.models.attentionHead import attentionHead, headParams  # noqa: E402
+from vtr.space import CONFIGS, SHAPES  # noqa: E402
+from sim.legacy.models.attentionHead import attentionHead, headParams  # noqa: E402
 
 TOP_KEYS = ("NSEQ", "DM", "D", "BKV", "R", "C", "P", "N_EXP", "N_E", "N_EP", "N_OC", "P_PROJ", "X_S")   # BUF left the
 #   model 2026-10-22 and the RTL 2026-10-23 (the bit-plane pass)

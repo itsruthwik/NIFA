@@ -6,7 +6,7 @@ from the static check of v2/experiment/vtr/vtr_tops.py, set to v3's layout: each
 ip/<module>/rtl/sim/ (behavior `dpe` model, weight programming, probes) and ip/<module>/rtl/vtr/ (bare `dpe` hard
 blocks, never simulated). Checks:
 
-  dpe       the `dpe` ports of core/rtl/dpe_nldpe.v == core/rtl/dpe_blackbox.v, widths by the same
+  dpe       the `dpe` ports of dpe/rtl/dpe_nldpe.v == dpe/rtl/dpe_blackbox.v, widths by the same
             expressions (R-bit data_in, C-bit data_out: the bit-plane interface, 2026-10-23) == the
             `<model name="dpe">` port set of every arch XML in vtr/arch/; the blackbox has no body; and
             vtr/gen_arch.py --check (the staged XMLs are its output)
@@ -65,8 +65,8 @@ IDENTICAL = (("lib", "att_fifo.v"), ("top", "att_ctrl.v"))
 # bare `dpe` instance sites per VTR file (vtr_tops.BARE_DPE_INSTANCES)
 BARE_DPE_INSTANCES = {"gemm_top.v": 1, "softmax_online_top.v": 1, "dimm_tile_top.v": 2, "softmax_online_acc.v": 2,
                       "att_head.v": 0}
-DPE_SIM = ROOT / "core" / "rtl" / "dpe_nldpe.v"
-DPE_VTR = ROOT / "core" / "rtl" / "dpe_blackbox.v"
+DPE_SIM = ROOT / "dpe" / "rtl" / "dpe_nldpe.v"
+DPE_VTR = ROOT / "dpe" / "rtl" / "dpe_blackbox.v"
 
 
 def twin(folder: str, fname: str, side: str) -> Path:
@@ -281,9 +281,9 @@ def check_dpe(sim_text: str | None = None, bb_text: str | None = None) -> list:
 
 
 def head_overrides(build: tuple = WIDTH_BUILD) -> list:
-    """att_head's top parameters at one build (core/model/models/attentionHead.py headParams), as iverilog -P flags."""
+    """att_head's top parameters at one build (sim/legacy/models/attentionHead.py headParams), as iverilog -P flags."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-    from core.model.models.attentionHead import headParams
+    from sim.legacy.models.attentionHead import headParams
     from rtl.tools.check_head_params import TOP_KEYS
     hp = headParams(*build)
     return [f"-Patt_head.{k}={int(getattr(hp, k))}" for k in TOP_KEYS]

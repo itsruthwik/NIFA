@@ -40,7 +40,7 @@ contract is `rtl/oracle/attention_ref.py::head_stages` (the copy of v2's oracle)
 **Target.** VTR (Parmys + VPR) on the NL-DPE arch XMLs. The `dpe` hard block is the crossbar. Every module has a
 simulation twin (behavior `dpe`) and a VTR twin (bare `dpe`).
 
-**The crossbar pass** (`core/spec/xbar.md`, user 2026-10-21/22). The crossbar takes one bit plane of its $R$ input
+**The crossbar pass** (`dpe/spec/xbar.md`, user 2026-10-21/22). The crossbar takes one bit plane of its $R$ input
 rows per cycle and drains one bit plane of its $C$ output bytes per cycle:
 - a burst of $P = 8$ planes, LSB first, without gaps, starting in a cycle with `MSB_SA_Ready` high;
 - each plane fires the cycle after it arrives; the ACAM fires the cycle after the MSB plane;
@@ -77,7 +77,7 @@ A conversion pass never uses more than $I = \min(R, C)$.
 | shapes | six (`experiment.md` §3.2): $n \in \{32, 128, 256\}$, $d \in \{16, 32, 64\}$, $d_m \in \{64, 128, 192, 768\}$ |
 | parameters | shape, config and mapping are fixed at build time; one VTR circuit per row |
 | mapping | fixed for every shape, no search (user, 2026-10-15; `experiment.md` §4.2): $P_{proj} = 1$, $N_E = d$ (2026-10-23; $2d$ before), $N_{EP} = 2d$, $N_{EXP} = 2$, $N_{OC}$ by the floor rule (§5.2, held at its pre-bit-plane values), $B_{kv} = 16$, DIMM slices of $X_S = 16$ crossbars |
-| platform | the row-parallel crossbar (user, 2026-10-22; `core/spec/xbar.md`): $R$ data pins in and $C$ out, one bit plane per cycle, `P` = 8. In the model since 2026-10-22; the RTL follows in the RTL pass. Its tile is in the area (`experiment.md` §5.1). Until then: `BUF` = 40 (5 bytes per cycle per crossbar port) |
+| platform | the row-parallel crossbar (user, 2026-10-22; `dpe/spec/xbar.md`): $R$ data pins in and $C$ out, one bit plane per cycle, `P` = 8. In the model since 2026-10-22; the RTL follows in the RTL pass. Its tile is in the area (`experiment.md` §5.1). Until then: `BUF` = 40 (5 bytes per cycle per crossbar port) |
 | RTL verification | on 64×64 crossbars, with small corpora; a full iverilog launch needs your approval |
 | VTR | VTR twins only; no DSPs (no runtime products) |
 
@@ -162,7 +162,7 @@ vector. A unit is sent as follows (**plane framing**, user 2026-10-22):
 - windows are dealt to $L$ **channels**: window $w$ goes on channel $w \bmod L$;
 - framing is by count: $W$, $E$ and the unit size are build-time parameters of both ends.
 
-A crossbar takes exactly this form (`core/spec/xbar.md`): an edge from a producer into a crossbar with no arithmetic
+A crossbar takes exactly this form (`dpe/spec/xbar.md`): an edge from a producer into a crossbar with no arithmetic
 in between is a wire. A window moves in 8 cycles whatever its size, which keeps every stream at the crossbar's rate
 (one $I$-element window per pass). Only the job ports keep element framing ($Q$ slots per word, `control` fields).
 
@@ -292,7 +292,7 @@ E6 and E7 pass beside the PV DIMM; it does not touch them.
 | accumulator `softmax_online_acc` | `softmax_online_acc.v` | 1 | $2 N_{OC}$ | the datapath of `v2/sim/rtl/att_ocarry_top.v`, plus stream inputs, credits and an O row reader |
 | controller `att_ctrl` | `att_ctrl.v` | 1 | 0 | new |
 | top `att_head` | `att_head.v` | 1 | 0 | wiring |
-| crossbar `dpe` | `core/rtl/dpe_nldpe.v` (behavioral) / `core/rtl/dpe_blackbox.v` (the hard block) | every crossbar | 1 | certified |
+| crossbar `dpe` | `dpe/rtl/dpe_nldpe.v` (behavioral) / `dpe/rtl/dpe_blackbox.v` (the hard block) | every crossbar | 1 | certified |
 | FIFO (1W1R, any depth) | `att_fifo.v` | inside the softmax and the accumulator | 0 | `v2/sim/rtl/att_fifo.v` |
 
 Crossbars per head ($H = 1$ on every row) [derived]:

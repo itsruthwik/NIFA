@@ -49,7 +49,7 @@ import numpy as np
 
 # Make the sibling oracle module importable regardless of cwd.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from core.oracle import nldpe_ref as ref  # noqa: E402
+from rtl.oracle import nldpe_ref as ref  # noqa: E402
 
 
 def softmax_elementwise_view(scores: np.ndarray) -> np.ndarray:

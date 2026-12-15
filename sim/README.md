@@ -1,7 +1,7 @@
 # sim — the simulator
 
 A light cost model of workloads on crossbar fabrics: easy to extend to new operators and larger workloads, and within
-10–15 % of the RTL's cycles rather than equal to them. The RTL-exact model of the block is `core/model/`.
+10–15 % of the RTL's cycles rather than equal to them. The RTL-exact model of the block is `sim/legacy/`.
 
 | file | what it is |
 |---|---|
@@ -9,7 +9,8 @@ A light cost model of workloads on crossbar fabrics: easy to extend to new opera
 | `kernel.py` | the operators mapped onto the fabric. A kernel maps itself in `__init__` and says what one unit of its work costs: `latency` (one unit alone), `interval` (between two units back to back), `unit_energy_pj()` (by part), `crossbars`; `cycles(n)`, `energy_pj(n)` for n units. GEMM (a token through $V \times H$ tiles), DIMM (a job of $M \times N$ log-domain products over $K$), Softmax (a tile of $M \times B_{kv}$ scores, online over the blocks), Rescale (a block's rescale-and-add, plus the epilogue per run) |
 | `schedule.py` | `Schedule([Stage(name, kernel, units, needs)])`: when each unit runs. A unit starts an `interval` after its stage's previous unit and once every unit it needs is far enough: `start(u) = max(start(u−1) + interval, dep.start + dep.first_out)`, `finish(u) = max(start(u) + latency, dep.finish + tail)`. A kernel without `first_out` / `tail` hands over whole units. `T`, `path` (the critical path per stage, summing to T), `busy`, `energy_pj` |
 | `utils.py` | `ceilDiv`, `clog2` |
-| `tests/` | `testCore.py` (Core against the model's platform layer, `core/model/platform/`, and the tile rule), `testSchedule.py` (the rule, the hand-off, credits, invariants on random workloads, errors) |
+| `legacy/` | the RTL-exact model: one behavior model per RTL module, values + cycles + counts from one execution; the RTL testbenches take their expected events from it (`legacy/README.md`, `legacy/simulator.md`) |
+| `tests/` | `testCore.py` (Core against the model's platform layer, `sim/legacy/platform/`, and the tile rule), `testSchedule.py` (the rule, the hand-off, credits, invariants on random workloads, errors) |
 
 Every cycle count comes from three rules of `Kernel`, never from an RTL latency: `passes(xbar, n)` (n passes back to
 back on one crossbar group: $10(n-1) + 18$ at $P = 8$ planes), `tree(inputs)` (one adder level per cycle), `stream(bytes,

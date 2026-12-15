@@ -1,5 +1,5 @@
 #!/bin/bash
-# checks.sh — every fast check of core/, vtr/, sim/ and the rtl/ gates, no VTR and no RTL simulation (about a minute).
+# checks.sh — every fast check of sim/ (with sim/legacy/), vtr/ and the rtl/ gates, no VTR and no RTL simulation (about a minute).
 # Each step logs to work/checks/<step>.log; one summary line per step; exit 1 if any step failed.
 # Needs `python3` with numpy on PATH.
 cd "$(dirname "$0")"
@@ -20,8 +20,8 @@ python3 -c "import numpy" 2>/dev/null || { echo "checks: python3 ($(command -v p
 echo "[sim]   the Python simulator"
 step sim_schedule      python3 sim/tests/testSchedule.py
 step sim_core          python3 sim/tests/testCore.py
-echo "[core]  the block's cycle-exact model"
-step model             python3 core/model/f2_check.py --tag checks
+echo "[legacy] the RTL-exact model"
+step legacy            python3 sim/legacy/f2_check.py --tag checks
 echo "[vtr]   the arch XMLs"
 step gen_arch          python3 vtr/gen_arch.py --check
 echo "[rtl]   the twins, the lint, the head's parameters against the model"

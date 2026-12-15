@@ -5,7 +5,7 @@ work/vtr/dse/fc_vtr_results.csv, regenerated in place: each line is replaced as 
 An attention build is one head (`att_head`) at the fixed mapping (the `head_params` defaults, experiment.md §4.2) for one
 shape (§3.2) on one crossbar config: 6 shapes x 9 configs = 54 builds (48 on the 8 configs of 2026-10-22; 72 on the 12
 configs of the 2026-10-15 run). An FC
-build is one `gemm_top` for one FC GEMM (core/space.py FC_SHAPES, the P29 extent fc.extent "used") on one config: 4 x 8
+build is one `gemm_top` for one FC GEMM (vtr/space.py FC_SHAPES, the P29 extent fc.extent "used") on one config: 4 x 8
 = 32 builds (re-synthesized with the bit-plane GEMM, user 2026-10-23; until then v2's FC VTR rows were reused). A
 circuit is the smoke's (smoke.circuit: the VTR twins + the parameter wrapper; top att_head_<shape>_<R>x<C> or
 gemm_top_fc_<K>x<N>_<R>x<C>), on the config's row-parallel arch XML (vtr/arch/). The first 12 hex digits of the
@@ -21,7 +21,7 @@ XML gets another folder and nothing is overwritten:
                      width 300, clock.sdc, --seed), under `time -v` as in the full flow; s<seed>/flow.log gets the
                      success line when VPR exits 0.
 A seed counts when VPR ended OK, Fmax > 0 and wc == the simulator's crossbars. Its memory blocks are compared with the
-simulator's prediction (core/model/platform/area.py) and the result is reported in mem_check, not counted against the seed
+simulator's prediction (sim/legacy/platform/area.py) and the result is reported in mem_check, not counted against the seed
 (2026-10-16, user: a build whose memory differs is priced from VPR's own count). The CSV has one line per build with a
 folder: the build's parameters, the elaboration verdict, fmax_mhz = the mean over the counted seeds and each seed's
 Fmax, CLB / memory / wc / io / DSP = the largest over the counted seeds, the simulator's counts, mem_check, wall times,
@@ -67,11 +67,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the repository root: imports are package paths
 from vtr import smoke  # noqa: E402
-from core.space import CONFIGS, FC_SHAPES, SHAPES  # noqa: E402
+from vtr.space import CONFIGS, FC_SHAPES, SHAPES  # noqa: E402
 from vtr.run_vtr import build_vtr_command, find_vpr_log, parse_metrics, parse_resources  # noqa: E402
-from core.model.platform import area  # noqa: E402
-from core.model.models.attentionHead import attentionHead, headParams  # noqa: E402
-from core.model.models.fc import extent, fc  # noqa: E402
+from sim.legacy.platform import area  # noqa: E402
+from sim.legacy.models.attentionHead import attentionHead, headParams  # noqa: E402
+from sim.legacy.models.fc import extent, fc  # noqa: E402
 
 OUT = ROOT / "work" / "vtr" / "dse"
 CSV_PATH = OUT / "attn_vtr_results.csv"     # the tables, rebuilt from the build folders

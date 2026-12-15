@@ -6,7 +6,7 @@ computed (§10 item 7); RTL and model changed, the RTL not simulated after it (y
 `LEDGER.md`.
 
 **2026-10-22, the bit-plane pass** (§10 item 8):
-- every port carries bit planes (`core/spec/xbar.md`, `rtl/spec/architecture.md` §3.1);
+- every port carries bit planes (`dpe/spec/xbar.md`, `rtl/spec/architecture.md` §3.1);
 - the LOG feed corner-turns its inputs, computes in $I/8$ lanes, and corner-turns $oq$ back into planes;
 - the EXP feeds add bit-serially and hold 8 planes for the clamp;
 - lo_mem and e_mem hold plane words;
@@ -16,7 +16,7 @@ computed (§10 item 7); RTL and model changed, the RTL not simulated after it (y
 arithmetic (corner-turn A keeps only $e$ and $so$); corner-turns A and B and the EXP hold are single buffers, so a
 group's LOG jobs decide at least `LOG_GAP` = 16 cycles apart and its EXP jobs `EXP_GAP` = 17.
 
-The behavior model (`core/model/models/softmaxAccumulator.py`) implements this version. 2026-10-23: both RTL twins
+The behavior model (`sim/legacy/models/softmaxAccumulator.py`) implements this version. 2026-10-23: both RTL twins
 implement the bit-plane version (GATE 2 at 64×64, 19/19 + 5/5); the trims follow through the same loop.
 
 This is the module's contract: the behavior model and both RTL twins (`rtl/{sim,vtr}/softmax_online_acc.v`)
@@ -267,7 +267,7 @@ bits.
      0–3.0 % earlier (median 1.6 %), because the earlier read-outs no longer held the next run;
    - an intermediate version the same day kept the reader on its own memory (`o8_mem`, 12 memory blocks at 128×128);
      it was replaced by this one.
-8. **The bit-plane pass** (user, 2026-10-21/22; `core/spec/xbar.md`).
+8. **The bit-plane pass** (user, 2026-10-21/22; `dpe/spec/xbar.md`).
    - **Ports:** every port carries 8 plane words per window: `p_d` $L_P I$ bits per channel, `la_d` $2S$, `ll_d` $S$,
      `o_d` $N_{OC} I$. `BUF` is removed.
    - **LOG feed:** corner-turn A, the arithmetic in $I/8$ lanes, corner-turn B (`PRE_LOG` 17). A full-width

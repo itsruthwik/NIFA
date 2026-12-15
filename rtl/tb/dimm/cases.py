@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """cases.py — case writer of `dimm_tile_top`: stimulus -> model run -> GATE 1 against the oracle -> the testbench's
-files (core/model/simulator.md §4.8; rtl/spec/dimm.md §8).
+files (sim/legacy/simulator.md §4.8; rtl/spec/dimm.md §8).
 
 The module's test graph: three sources (A rows / windows, B rows, jobs) -> `dimm_tile_top` -> a C sink. GATE 1 compares
 every job's C with the oracle composition: L = attention_ref._log_i8(x) for an int8 operand (else the given log
@@ -19,11 +19,11 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
 from rtl.oracle import attention_ref as aref  # noqa: E402  (the oracle: used here only, never by the model)
 
-from core.model.framework.engine import portWords, run  # noqa: E402
-from core.model.framework.environment import Sink, Source  # noqa: E402
-from core.model.framework.graph import Graph  # noqa: E402
-from core.model.framework.records import planeWords, valueWords  # noqa: E402
-from core.model.models.dimmTile import DimmTile, DimmTileParams  # noqa: E402
+from sim.legacy.framework.engine import portWords, run  # noqa: E402
+from sim.legacy.framework.environment import Sink, Source  # noqa: E402
+from sim.legacy.framework.graph import Graph  # noqa: E402
+from sim.legacy.framework.records import planeWords, valueWords  # noqa: E402
+from sim.legacy.models.dimmTile import DimmTile, DimmTileParams  # noqa: E402
 
 
 @dataclass

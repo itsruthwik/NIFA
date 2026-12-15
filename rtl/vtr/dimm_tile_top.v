@@ -1,6 +1,6 @@
 // ============================================================================
 // dimm_tile_top.v — tiled DIMM (v3, contract ip/dimm/spec.md, the bit-plane pass). VTR twin: bare `dpe` hard blocks
-// (port contract core/rtl/dpe_blackbox.v; the widths from the arch XML, vtr/arch/), no programming
+// (port contract dpe/rtl/dpe_blackbox.v; the widths from the arch XML, vtr/arch/), no programming
 // path, never simulated. Simulation twin: ip/dimm/rtl/sim/dimm_tile_top.v (gate: tools/check_twins.py). Model:
 // simulator/models/dimmTile.py.
 //

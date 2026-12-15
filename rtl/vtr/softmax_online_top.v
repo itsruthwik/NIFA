@@ -1,6 +1,6 @@
 // ============================================================================
 // softmax_online_top.v — NL-DPE online softmax, log-domain carry; VTR twin (v3, the bit-plane pass): bare `dpe`
-// hard blocks (port contract core/rtl/dpe_blackbox.v; the widths from the arch XML, vtr/arch/), never
+// hard blocks (port contract dpe/rtl/dpe_blackbox.v; the widths from the arch XML, vtr/arch/), never
 // simulated. Simulation twin: ip/softmax/rtl/sim/softmax_online_top.v (gate: tools/check_twins.py).
 // Contract: v3/ip/softmax/spec.md; behavior model v3/simulator/models/softmaxOnline.py (GATE 2: every port event and
 // value equal). Value contract: softmax_online_ref.logcarry_stage_values.
@@ -12,7 +12,7 @@
 // subtract and clamp at Q_W lanes into a double corner-turn and send one burst per window (the E5 window); the row
 // sums add per-plane counts; the carry's inputs and outputs are planes of the tables; E6 and E7 are plane windows.
 //
-// Behavioral simulation: compile with core/rtl/dpe_nldpe.v (the `dpe` model; the TB preloads the identity
+// Behavioral simulation: compile with dpe/rtl/dpe_nldpe.v (the `dpe` model; the TB preloads the identity
 // weights through the hierarchical paths below). The VTR twin is v3/ip/softmax/rtl/vtr/softmax_online_top.v: the
 // same modules and datapath with a bare `dpe` hard block (gate: v3/tools/check_twins.py).
 //

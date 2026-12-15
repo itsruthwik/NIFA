@@ -6,10 +6,10 @@ Azure-Lily?
 
 | folder | holds |
 |---|---|
-| `core/` | the block: its RTL (`dpe`), spec, oracle, stimulus generator, and its RTL-exact behavior model. `core/README.md` |
-| `vtr/` | the FPGA architectures with the block, and the VTR flow. `vtr/README.md` |
-| `sim/` | the Python simulator: a light cost model of workloads on crossbar fabrics. `sim/README.md` |
-| `rtl/` | the modules built on the block (GEMM, DIMM, online softmax, accumulator, the attention head), with their testbenches, specs and gates. `rtl/README.md` |
+| `dpe/` | the block: its RTL (`dpe`), spec and stimulus generator. `dpe/README.md` |
+| `vtr/` | the FPGA architectures with the block, the crossbar sizes and workload shapes (`space.py`), and the VTR flow. `vtr/README.md` |
+| `sim/` | the Python simulator: a light cost model of workloads on crossbar fabrics; `sim/legacy/`, the RTL-exact model of the block and the modules. `sim/README.md` |
+| `rtl/` | the modules built on the block (GEMM, DIMM, online softmax, accumulator, the attention head), with their testbenches, specs, oracles (the block's included) and gates. `rtl/README.md` |
 | `atlas/` | the ATLAS compilation flow (`itsruthwik/atlas`, branch `Max`), a submodule |
 | `jojo-track/` | the project tracker, a submodule |
 | `work/` | runs and logs; never committed |
@@ -21,13 +21,13 @@ Azure-Lily?
 - iverilog for the RTL testbenches.
 - VTR for synthesis: `VTR_ROOT` set to a built checkout (`vtr/README.md`).
 
-Code is imported by package path from the repository root (`from core.model.models.fc import fc`,
+Code is imported by package path from the repository root (`from sim.legacy.models.fc import fc`,
 `from sim.core import Core`); every script runs from the root: `python3 <folder>/<script>.py`.
 
 ## Checks
 
 ```bash
-bash checks.sh      # about a minute: the simulator's tests, the model's tests, the arch XMLs, the RTL gates
+bash checks.sh      # about a minute: the simulator's tests, the legacy model's tests, the arch XMLs, the RTL gates
 ```
 
 No VTR run and no RTL simulation start from it: a synthesis run (`vtr/`) or a module's RTL simulation

@@ -4,7 +4,7 @@ Status: 2026-10-14, F3 / phase A, **closed**: GATE 2 16/16 at 64×64, VTR smoke 
 2026-10-15: the `TRANS_B` = 0 credit is 4 `B_CH` rows (§10 item 6, no RTL change).
 
 **2026-10-22, the bit-plane pass** (§10 item 8):
-- every port carries bit planes (`core/spec/xbar.md`, `rtl/spec/architecture.md` §3.1);
+- every port carries bit planes (`dpe/spec/xbar.md`, `rtl/spec/architecture.md` §3.1);
 - the farm is fed bit-serially;
 - the output is summed per plane.
 
@@ -17,7 +17,7 @@ add moves into the crossbar (the identity stacked twice, $2I$ rows in use) and t
 word loads once per job and rotates; the drain input is an AND and two XORs; the root accumulates in right-shift
 form. The head's QK farm is $N_E = d$.
 
-The behavior model (`core/model/models/dimmTile.py`) implements this version. 2026-10-23: both RTL twins implement the
+The behavior model (`sim/legacy/models/dimmTile.py`) implements this version. 2026-10-23: both RTL twins implement the
 bit-plane version (GATE 2 at 64×64, 16/16); the trims follow through the same loop.
 
 This is the module's contract: the behavior model and both RTL twins (`rtl/{sim,vtr}/dimm_tile_top.v`)
@@ -174,7 +174,7 @@ Cycle 0 is the first cycle after reset. A signal "at $t$" is high (or a register
 | name | value | rule |
 |---|---|---|
 | `CONV_IN_LAT` | 1 | a row's first plane at port cycle $t$ starts its converter burst at $t + 1$ (the input register); the converter crossbar must be ready then (contract) |
-| — | the pass rule | the converter drains its $L$ log bytes as 8 planes: plane $b$ at `drain_start` $+ b$ (`core/spec/xbar.md`) |
+| — | the pass rule | the converter drains its $L$ log bytes as 8 planes: plane $b$ at `drain_start` $+ b$ (`dpe/spec/xbar.md`) |
 | `DIST_LAT` | 1 | a stream plane (the converter's drain, or the port word for a log operand) reaches every slice one cycle later |
 | `EMIT_LAT` | 1 | a stager's unit is complete when its last plane reaches the slice at $t_c$; its first write is at $\ge t_c + 1$ |
 | `CR_LAT` | 1 | a staging credit pulses one cycle after the unit's last write |
@@ -267,7 +267,7 @@ wave $\lfloor w/NG \rfloor$. B word (slot, $k$) = row $k$ of $B$.
 ## 7 Counts and resources
 
 - Passes: LOG ($L$ rows × $L$ columns) per converted row; EXP ($2I$ rows × $I$ columns with $X_{ADD}$, $I \times I$
-  without) $N_E T_W$ per job. The energy model charges the input side per row used (`core/model/platform/prices.py`).
+  without) $N_E T_W$ per job. The energy model charges the input side per row used (`sim/legacy/platform/prices.py`).
 - CLB adds: $(K - 1) I$ per output window (the trees), plus $K I$ (the pairing adds $L_A + L_B$, one per product)
   without $X_{ADD}$; with $X_{ADD}$ the crossbar's row sum forms them.
   Compares: $I$ per output window when `NARROW` > 0 (the narrowing). Memory: the bytes written into A / B, and read
@@ -317,7 +317,7 @@ wave $\lfloor w/NG \rfloor$. B word (slot, $k$) = row $k$ of $B$.
    address in the start cycle. Now each slice loads its A and B slots from the job register while it is idle (the
    decision needs every slice idle, and the job register holds the job through the start cycle), and its wave count
    and fill index are zero while idle. Every read address in a job's cycles is unchanged.
-8. **The bit-plane pass** (user, 2026-10-21/22; `core/spec/xbar.md`).
+8. **The bit-plane pass** (user, 2026-10-21/22; `dpe/spec/xbar.md`).
    - **Ports:** every port carries 8 plane words per window (`a_d` $A_W$ bits, `b_d` $L_B$ bits, `c_d`
      $I \lceil E_C/8 \rceil$ bits per channel); `BUF` is removed.
    - **Converters:** they take the int8 planes directly; their contract is $T_{cv}$ = 10.

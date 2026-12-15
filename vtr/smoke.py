@@ -44,7 +44,7 @@ ARCH_DIR = HERE / "arch"            # the row-parallel XMLs (vtr/gen_arch.py; on
 
 
 def _gemm_points() -> dict:
-    from core.model.models.fc import extent
+    from sim.legacy.models.fc import extent
     out = {}
     for K, N, R, C in ((2048, 256, 256, 128), (512, 128, 128, 64)):
         ru, cu = extent(K, N, R, C, "used")
@@ -57,7 +57,7 @@ def _heads() -> dict:
     P_PROJ 1) on the three small arrays: 64x64 (the functional-validation size: R = C, the adder branch), 128x64 (the
     smoke point since 2026-10-23: the smallest array with the add in the crossbar's rows, a DSE config) and 128x128
     (the smoke size until 2026-10-22)."""
-    from core.model.models.attentionHead import headParams
+    from sim.legacy.models.attentionHead import headParams
     return {"64": headParams(128, 128, 64, 64, 64, P_PROJ=1), "128x64": headParams(128, 128, 64, 128, 64, P_PROJ=1),
             "128": headParams(128, 128, 64, 128, 128, P_PROJ=1)}
 
@@ -89,7 +89,7 @@ HEAD_KEYS = ("NSEQ", "DM", "D", "BKV", "R", "C", "P", "N_EXP", "N_E", "N_EP", "N
 
 
 def head_point(hp) -> dict:
-    """att_head's top parameters from the head's parameters (core/model/models/attentionHead.py headParams), plus the
+    """att_head's top parameters from the head's parameters (sim/legacy/models/attentionHead.py headParams), plus the
     expected crossbar count."""
     return dict({k: getattr(hp, k) for k in HEAD_KEYS}, n_xbar=hp.nXbar)
 
