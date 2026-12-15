@@ -6,10 +6,10 @@ from the static check of v2/experiment/vtr/vtr_tops.py, set to v3's layout: each
 ip/<module>/rtl/sim/ (behavior `dpe` model, weight programming, probes) and ip/<module>/rtl/vtr/ (bare `dpe` hard
 blocks, never simulated). Checks:
 
-  dpe       the `dpe` ports of rtl/sim/dpe_nldpe.v == rtl/vtr/dpe_blackbox.v, widths by the same
+  dpe       the `dpe` ports of core/rtl/dpe_nldpe.v == core/rtl/dpe_blackbox.v, widths by the same
             expressions (R-bit data_in, C-bit data_out: the bit-plane interface, 2026-10-23) == the
-            `<model name="dpe">` port set of every arch XML in dse/vtr/arch/; the blackbox has no body; and
-            dse/vtr/gen_arch.py --check (the staged XMLs are its output)
+            `<model name="dpe">` port set of every arch XML in vtr/arch/; the blackbox has no body; and
+            vtr/gen_arch.py --check (the staged XMLs are its output)
   widths    every `dpe` connects exactly R and C bits: the head's two twins elaborate at an R != C build
             (BERT-Tiny at 256x128; the VTR twin with a copy of the blackbox whose defaults are that R and C), and
             iverilog must report no port padding or pruning. Runs with the full gate and with --only att_head
@@ -24,9 +24,6 @@ blocks, never simulated). Checks:
                        ignored) equals the recorded baseline rtl/tools/twin_baseline/<pair>.diff; after an intended
                        twin-only edit, re-record with --update and review the diff
             5 elab     iverilog elaborates the simulation twin with dpe_nldpe.v and the VTR twin with dpe_blackbox.v
-
-Until the bit-plane pass the copied DPE runner (rtl/tb/xbar/run_dpe_rtl.py) ran this gate as its interface pre-check
-(exit code 0 required); the runner is retired since 2026-10-23 (tools/cleanup_bitplane.sh removes it).
 
 Usage:
   python3 rtl/tools/check_twins.py               # gate every pair
@@ -49,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RTL = ROOT / "rtl"
 BASE = HERE / "twin_baseline"
-ARCH_DIR = ROOT / "dse" / "vtr" / "arch"      # the row-parallel XMLs (one folder since 2026-10-23)
+ARCH_DIR = ROOT / "vtr" / "arch"      # the row-parallel XMLs (one folder since 2026-10-23)
 WIDTH_BUILD = (128, 128, 64, 256, 128)          # (NSEQ, DM, D, R, C) of the width gate: BERT-Tiny at 256x128
 
 # pair -> (module folder, file, top module, sim-only modules, sim-only top ports, (dependency folder, file)...)
@@ -68,8 +65,8 @@ IDENTICAL = (("lib", "att_fifo.v"), ("top", "att_ctrl.v"))
 # bare `dpe` instance sites per VTR file (vtr_tops.BARE_DPE_INSTANCES)
 BARE_DPE_INSTANCES = {"gemm_top.v": 1, "softmax_online_top.v": 1, "dimm_tile_top.v": 2, "softmax_online_acc.v": 2,
                       "att_head.v": 0}
-DPE_SIM = RTL / "sim" / "dpe_nldpe.v"
-DPE_VTR = RTL / "vtr" / "dpe_blackbox.v"
+DPE_SIM = ROOT / "core" / "rtl" / "dpe_nldpe.v"
+DPE_VTR = ROOT / "core" / "rtl" / "dpe_blackbox.v"
 
 
 def twin(folder: str, fname: str, side: str) -> Path:
@@ -284,11 +281,10 @@ def check_dpe(sim_text: str | None = None, bb_text: str | None = None) -> list:
 
 
 def head_overrides(build: tuple = WIDTH_BUILD) -> list:
-    """att_head's top parameters at one build (sim/legacy/models/attentionHead.py headParams), as iverilog -P flags."""
-    sys.path.insert(0, str(ROOT / "sim"))
-    sys.path.insert(0, str(ROOT / "rtl"))
-    from legacy.models.attentionHead import headParams
-    from tools.check_head_params import TOP_KEYS
+    """att_head's top parameters at one build (core/model/models/attentionHead.py headParams), as iverilog -P flags."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
+    from core.model.models.attentionHead import headParams
+    from rtl.tools.check_head_params import TOP_KEYS
     hp = headParams(*build)
     return [f"-Patt_head.{k}={int(getattr(hp, k))}" for k in TOP_KEYS]
 
@@ -318,7 +314,7 @@ def check_widths(build: tuple = WIDTH_BUILD) -> list:
 
 
 def check_arch() -> list:
-    r = subprocess.run([sys.executable, str(ROOT / "dse" / "vtr" / "gen_arch.py"), "--check"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(ROOT / "vtr" / "gen_arch.py"), "--check"], capture_output=True, text=True)
     return [] if r.returncode == 0 else [f"gen_arch.py --check: {(r.stdout + r.stderr).strip()[-300:]}"]
 
 

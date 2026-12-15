@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """cases.py — case writer of `att_head` (one attention head): stimulus -> model run -> GATE 1 against the oracle ->
-the testbench's files (sim/legacy/simulator.md §4.8; rtl/spec/top.md §8).
+the testbench's files (core/model/simulator.md §4.8; rtl/spec/top.md §8).
 
-The test graph is the head workload (sim/legacy/models/attentionHead.py) with its environment: an E0 source per GEMM
+The test graph is the head workload (core/model/models/attentionHead.py) with its environment: an E0 source per GEMM
 copy, the start source, the O8 sink. GATE 1 compares the model's O8 rows with `attention_ref.head_stages` stage O8, and
 the streams inside: the Q / K / V log bytes in the DIMMs' operand memories, every score tile, every run's log P, every
 o_part tile.
@@ -17,13 +17,12 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "sim"))
-sys.path.insert(0, str(ROOT / "rtl" / "oracle"))
-import attention_ref as aref  # noqa: E402  (the oracle: used here only, never by the model)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from rtl.oracle import attention_ref as aref  # noqa: E402  (the oracle: used here only, never by the model)
 
-from legacy.core.engine import portWords, run  # noqa: E402
-from legacy.core.records import planeWords  # noqa: E402
-from legacy.models.attentionHead import AttentionHeadParams, attentionHead, headParams  # noqa: E402
+from core.model.framework.engine import portWords, run  # noqa: E402
+from core.model.framework.records import planeWords  # noqa: E402
+from core.model.models.attentionHead import AttentionHeadParams, attentionHead, headParams  # noqa: E402
 
 
 @dataclass

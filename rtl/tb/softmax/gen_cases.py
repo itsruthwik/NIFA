@@ -23,8 +23,8 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "rtl"))
-from tb.softmax.cases import randomCase, writeTbFiles  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from rtl.tb.softmax.cases import randomCase, writeTbFiles  # noqa: E402
 
 R = C = 64
 

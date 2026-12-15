@@ -5,7 +5,7 @@
 // on consecutive cycles (E8 L_P*I bits per channel, E6 2S bits, E7 S bits, E9 N_OC*I bits): E8 value words (the trims
 // of 2026-10-23), the others planes.
 //
-// The testbench is the module's environment of the model's test graph (ip/softmax/acc_cases.py, sim/core/env.py):
+// The testbench is the module's environment of the model's test graph (ip/softmax/acc_cases.py, core/model/framework/environment.py):
 //   p source    every E8 window at the cycle the model planned, on its channel; before a tile's first word the
 //               testbench checks that the RTL has granted its credit (p_cr of tile u - 2)
 //   la source   every E6 window at its planned cycle (credit: la_cr of unit u - 2)

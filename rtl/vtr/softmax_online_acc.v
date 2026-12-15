@@ -1,7 +1,7 @@
 // ============================================================================
 // softmax_online_acc.v — the online softmax's accumulator (v3, ip/softmax/acc_spec.md, the bit-plane pass). VTR twin:
-// bare `dpe` hard blocks (port contract ip/xbar/rtl/vtr/dpe_blackbox.v; the widths from the arch XML,
-// vtr/arch_rowpar/), no programming path, never simulated. Simulation twin ip/softmax/rtl/sim/softmax_online_acc.v
+// bare `dpe` hard blocks (port contract core/rtl/dpe_blackbox.v; the widths from the arch XML,
+// vtr/arch/), no programming path, never simulated. Simulation twin ip/softmax/rtl/sim/softmax_online_acc.v
 // (gate: tools/check_twins.py). Model: simulator/models/softmaxAccumulator.py.
 //
 // Rewritten 2026-10-23 for the bit-plane pass (spec §10 item 8) from the pre-bit-plane module (git show

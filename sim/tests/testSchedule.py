@@ -17,7 +17,7 @@ Checks:
 - degenerate workloads: no stage, a stage of zero units, zero latency and interval;
 - the errors: a cycle, a unit that needs itself, an unknown stage, a unit out of range (its count, -1), two stages of one
   name, a stage named total, first_out or tail above the latency or below 0, a negative latency, interval or unit count.
-Run: python3 sim/testSchedule.py
+Run: python3 sim/tests/testSchedule.py
 """
 from __future__ import annotations
 
@@ -27,10 +27,10 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True                                     # no __pycache__ beside schedule.py
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent)]
-from core import Core  # noqa: E402
-from kernel import GEMM  # noqa: E402
-from schedule import Delay, Schedule, Stage  # noqa: E402
+sys.path[:0] = [str(HERE.parents[1])]                             # the repository root: imports are package paths
+from sim.core import Core  # noqa: E402
+from sim.kernel import GEMM  # noqa: E402
+from sim.schedule import Delay, Schedule, Stage  # noqa: E402
 
 
 class Toy:

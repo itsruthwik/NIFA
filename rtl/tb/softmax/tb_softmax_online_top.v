@@ -5,7 +5,7 @@
 // on consecutive cycles (E4 and E5 I bits per channel, E6 2S bits in 2 lanes, E7 S bits): E4 value words (the trims of
 // 2026-10-23), the others planes.
 //
-// The testbench is the module's environment of the model's test graph (ip/softmax/cases.py, sim/core/env.py):
+// The testbench is the module's environment of the model's test graph (ip/softmax/cases.py, core/model/framework/environment.py):
 //   score source   every E4 window is driven at the cycle the model planned; before a tile's first word the
 //                  testbench checks that the RTL has granted its credit (s_cr of tile u - 2)
 //   start source   every start pulse at the planned cycle; busy must be low then

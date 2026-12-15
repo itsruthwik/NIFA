@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """acc_cases.py — case writer of `softmax_online_acc`: stimulus -> model run -> GATE 1 against the oracle -> the
-testbench's files (sim/legacy/simulator.md §4.8; rtl/spec/softmax_acc.md §8).
+testbench's files (core/model/simulator.md §4.8; rtl/spec/softmax_acc.md §8).
 
 The module's test graph: three sources (o_part tiles on P_CH channels, log a units, log l units) -> `softmax_online_acc`
 -> one sink (E9: one plane window of N_OC I O8 values per epilogue wave, push). A source sends each unit at its availability
@@ -17,15 +17,14 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "sim"))
-sys.path.insert(0, str(ROOT / "rtl" / "oracle"))
-import attention_ref as aref  # noqa: E402  (the oracle: used here only, never by the model)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from rtl.oracle import attention_ref as aref  # noqa: E402  (the oracle: used here only, never by the model)
 
-from legacy.core.engine import portWords, run  # noqa: E402
-from legacy.core.environment import Sink, Source  # noqa: E402
-from legacy.core.graph import Graph  # noqa: E402
-from legacy.core.records import planeWords, valueWords  # noqa: E402
-from legacy.models.softmaxAccumulator import SoftmaxAccParams, SoftmaxOnlineAcc  # noqa: E402
+from core.model.framework.engine import portWords, run  # noqa: E402
+from core.model.framework.environment import Sink, Source  # noqa: E402
+from core.model.framework.graph import Graph  # noqa: E402
+from core.model.framework.records import planeWords, valueWords  # noqa: E402
+from core.model.models.softmaxAccumulator import SoftmaxAccParams, SoftmaxOnlineAcc  # noqa: E402
 
 STAGES = ("t", "e", "o_new", "oq", "so", "lo")
 EPILOGUE = ("tE", "eE", "O8")

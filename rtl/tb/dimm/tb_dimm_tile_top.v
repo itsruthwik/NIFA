@@ -5,7 +5,7 @@
 // cycles (A_W, L_B and I*ceil(EC/8) bits per channel): planes on A and B, value words on C (the trims of 2026-10-23,
 // compared word for word); the engine state compared across slices is the wave sequencer's.
 //
-// The testbench is the module's environment of the model's test graph (sim/core/env.py):
+// The testbench is the module's environment of the model's test graph (core/model/framework/environment.py):
 //   A / B / job sources   every input window (and job) is driven at the cycle the model planned; before a unit's
 //                         first word the testbench checks that the RTL has already granted the unit's credit
 //                         (credit u - CAP for u >= CAP; for a job, j_rdy), so the replay never runs ahead of the RTL

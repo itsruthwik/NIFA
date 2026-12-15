@@ -10,10 +10,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "rtl"))
-from tools.rtl_gate2 import main  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from rtl.tools.rtl_gate2 import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(tb=HERE / "tb_gemm_top.v",
-                  rtl=[ROOT / "rtl/sim/dpe_nldpe.v", ROOT / "rtl/sim/gemm_top.v"],
+                  rtl=[ROOT / "core/rtl/dpe_nldpe.v", ROOT / "rtl/sim/gemm_top.v"],
                   top="tb_gemm_top", pass_mark="[tb_gemm] PASS", name="run_gemm_gate2"))

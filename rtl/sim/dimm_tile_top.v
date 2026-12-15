@@ -1,6 +1,6 @@
 // ============================================================================
 // dimm_tile_top.v — tiled DIMM (v3, contract ip/dimm/spec.md, the bit-plane pass). SIMULATION twin: behavior `dpe`
-// (ip/xbar/rtl/sim/dpe_nldpe.v) with weight programming on weight_in / weight_en (testbenches preload the weights,
+// (core/rtl/dpe_nldpe.v) with weight programming on weight_in / weight_en (testbenches preload the weights,
 // PLAN R8). VTR twin: ip/dimm/rtl/vtr/dimm_tile_top.v (bare `dpe`, no weight path). Model:
 // simulator/models/dimmTile.py.
 //
@@ -729,7 +729,7 @@ module dimm_tile_top #(
                     if (fin)      obuf[e*8*ECL +: 8*ECL] <= y[e*EC +: EC];
                     else if (ov)  obuf[e*8*ECL +: 8*ECL] <= (e + I/8 < I) ? obuf[(e + I/8)*8*ECL +: 8*ECL] : {(8*ECL){1'b0}};
                 end
-            // value words (docs/architecture.md §3.1): word ob of channel g = elements ob*I/8 .. of the window, 8 ECL bits
+            // value words (rtl/spec/architecture.md §3.1): word ob of channel g = elements ob*I/8 .. of the window, 8 ECL bits
             // each, from the low I/8 slots of the buffer, which shifts I/8 elements per word
             assign c_d[gi*I*ECL +: I*ECL] = obuf[0 +: I*ECL];
         end

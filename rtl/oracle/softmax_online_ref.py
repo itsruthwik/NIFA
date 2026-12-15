@@ -48,9 +48,9 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import nldpe_ref as ref  # noqa: E402
-import softmax_ref as sref  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
+from core.oracle import nldpe_ref as ref  # noqa: E402
+from rtl.oracle import softmax_ref as sref  # noqa: E402
 
 
 def _check_domain(S: int, N: int, Bkv: int) -> None:

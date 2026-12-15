@@ -24,7 +24,7 @@ No other figure. Data: each design's own priced tables (results/old/, results/ne
 scores are rank.py `la_scores`, so each side is that DSE as it was ranked (the self-test compares them with the
 recorded latency_area.json of each, results/adp/ and git 5287081).
 Writes results/workload/dse_workload_analysis.html and {fc,attention}_front_{old,new}.png.
-Usage (matplotlib: the miniconda Python): /mnt/vault0/jiajunh5/miniconda3/bin/python dse/stage1/workload_page.py [--self-test]
+Usage (needs matplotlib): python3 dse/stage1/workload_page.py [--self-test]
 """
 from __future__ import annotations
 

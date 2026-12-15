@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""plot_dse.py — the DSE figures from dse/stage1/rank.py's JSON (matplotlib: run it with the miniconda Python, the system
-Python has no matplotlib):
+"""plot_dse.py — the DSE figures from dse/stage1/rank.py's JSON (needs a python3 with matplotlib):
 
-  /mnt/vault0/jiajunh5/miniconda3/bin/python dse/stage1/plot_dse.py
+  python3 dse/stage1/plot_dse.py
 
 Ported from v2/experiment/dse/plot_dse.py and v2/work/dse_v1/combined/plot_pareto_family.py (layout unchanged; the
 inputs and workload notes are v3's). One notation (dse/stage1/rank.py, user 2026-10-17): per workload, score = value / the

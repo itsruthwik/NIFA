@@ -18,8 +18,8 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-sys.path.insert(0, str(ROOT / "rtl"))
-from tb.gemm.cases import randomCase, writeTbFiles  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from rtl.tb.gemm.cases import randomCase, writeTbFiles  # noqa: E402
 
 R = C = 64
 
@@ -30,7 +30,7 @@ def corpus(rng) -> list:
     def case(name, K, N, M=3, **kw):
         cases.append(randomCase(name, K, N, R, C, M, rng, **kw))
 
-    # the four FC shapes (dse/space.py) at 64x64
+    # the four FC shapes (core/space.py) at 64x64
     case("fc_512x128", 512, 128)                                  # V 8, H 2
     case("fc_2048x256", 2048, 256)                                # V 32, H 4
     case("fc_256x512", 256, 512)                                  # V 4, H 8

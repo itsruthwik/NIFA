@@ -74,11 +74,11 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import dimm_ref  # noqa: E402
-import gemm_ref  # noqa: E402
-import nldpe_ref as ref  # noqa: E402
-import softmax_online_ref as sor  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
+from rtl.oracle import dimm_ref  # noqa: E402
+from rtl.oracle import gemm_ref  # noqa: E402
+from core.oracle import nldpe_ref as ref  # noqa: E402
+from rtl.oracle import softmax_online_ref as sor  # noqa: E402
 
 SCORE_SHIFT = 5          # D1 (user, 2026-10-07)
 NOTEBOOK = Path(__file__).resolve().parent / "flash-attention-log-domain.ipynb"

@@ -38,9 +38,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "rtl" / "oracle" / "v2_kernels"))
-sys.path.insert(0, str(ROOT / "rtl" / "oracle"))
-import gemm_sim as G  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from rtl.oracle import gemm_sim as G  # noqa: E402
 
 
 def rel(path: Path) -> str:

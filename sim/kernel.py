@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from core import Core, CorePass
-from utils import ceilDiv, clog2
+from sim.core import Core, CorePass
+from sim.utils import ceilDiv, clog2
 import math
 
 class Kernel(ABC):

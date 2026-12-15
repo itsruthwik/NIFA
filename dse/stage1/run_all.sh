@@ -8,11 +8,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."                                    # the repository root
 export PYTHONDONTWRITEBYTECODE=1 TMPDIR=$PWD/work/tmp
 mkdir -p "$TMPDIR"
-# the Python that has matplotlib: MPL_PYTHON, else python3 if it has it, else the miniconda of the DSE machine
+# the Python that has matplotlib: MPL_PYTHON, else python3 if it has it
 MPL=${MPL_PYTHON:-}
 if [ -z "$MPL" ]; then
   if python3 -c "import matplotlib" 2>/dev/null; then MPL=python3
-  elif [ -x /mnt/vault0/jiajunh5/miniconda3/bin/python ]; then MPL=/mnt/vault0/jiajunh5/miniconda3/bin/python
   else echo "run_all: no Python with matplotlib found; set MPL_PYTHON" >&2; exit 1; fi
 fi
 export DSE_RESULTS=${DSE_RESULTS:-$PWD/dse/results/stage1}      # the results folder (a scratch copy for a rehearsal)

@@ -3,7 +3,7 @@
 Status: 2026-10-14, F3 / phase B, **validated**: GATE 2 18/18 at 64×64, VTR smoke at 128×128 (`LEDGER.md`).
 
 **2026-10-22, the bit-plane pass** (§10 item 6):
-- every port carries bit planes (`rtl/spec/xbar.md`, `rtl/spec/architecture.md` §3.1);
+- every port carries bit planes (`core/spec/xbar.md`, `rtl/spec/architecture.md` §3.1);
 - a double corner-turn replaces the 5-byte packer;
 - each EXP feed sends one gapless burst per window, and that burst is the E5 window;
 - the row sums add per-plane counts;
@@ -12,7 +12,7 @@ Status: 2026-10-14, F3 / phase B, **validated**: GATE 2 18/18 at 64×64, VTR smo
 **2026-10-23, the soft-logic trims** (§10 item 8, your go): E4 carries value words, so the input stage reads the
 core stream's words straight from its FIFOs and the input corner-turn goes.
 
-The behavior model (`sim/legacy/models/softmaxOnline.py`) implements this version. 2026-10-23: both RTL twins implement
+The behavior model (`core/model/models/softmaxOnline.py`) implements this version. 2026-10-23: both RTL twins implement
 the bit-plane version (GATE 2 at 64×64, 18/18 + 1/1 + 5/5); the trims follow through the same loop.
 
 This is the module's contract: the behavior model and both RTL twins (`rtl/{sim,vtr}/softmax_online_top.v`)
@@ -124,7 +124,7 @@ Until 2026-10-22: pre-bit-plane words of 5 bytes; E6 was $S$ windows of one 9-bi
   drains write $e$ and $\log l$ one plane per cycle.
 
 Extents: the EXP passes $I \times I$; the carry-EXP and carry-LOG passes $S \times S$ (the rows and columns in use).
-Since 2026-10-22 the extent changes only the values and the energy, not the time (`rtl/spec/xbar.md`).
+Since 2026-10-22 the extent changes only the values and the energy, not the time (`core/spec/xbar.md`).
 
 ## 5 Timing rules
 
@@ -250,7 +250,7 @@ Until 2026-10-22: FIFOs of pre-bit-plane words, and the store's banks as 5 byte-
 4. **New guards:** $S B_{kv} \ge I$ (windows are whole), `S_CH` $\le NWB$, $PW$ a multiple of $N_{EXP}$.
 5. **Run control:** `done` follows the last E7 plane; `busy` falling is the start port's credit. The final $m$ is not
    an output (v2's `rd_m` is dropped).
-6. **The bit-plane pass** (user, 2026-10-21/22; `rtl/spec/xbar.md`).
+6. **The bit-plane pass** (user, 2026-10-21/22; `core/spec/xbar.md`).
    - **Ports:** every port carries 8 plane words per window: `s_d` and `lp_d` $I$ bits per channel, `la_d` $2S$ bits,
      `ll_d` $S$ bits. `BUF` is removed.
    - **Input:** the FIFOs hold plane words. A double corner-turn makes the core stream of $Q_W = I/8$ bytes per word,

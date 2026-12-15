@@ -179,7 +179,7 @@ def runtime_products(block: str) -> list:
 
 
 def lint(files=None) -> tuple:
-    files = files or sorted(p for p in (ROOT / "rtl" / "vtr").glob("*.v") if p.name != "dpe_blackbox.v")
+    files = files or sorted((ROOT / "rtl" / "vtr").glob("*.v"))
     fails, reported = [], []
     for f in files:
         for name, block in modules(f.read_text()):

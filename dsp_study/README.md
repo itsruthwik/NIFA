@@ -1,5 +1,8 @@
 # DSP vs DPE — one attention head, three implementations
 
+Not maintained at present: the scripts predate the move of the VTR flow to `vtr/` and of the legacy simulator to
+`core/model/`, and the results in `results/` were removed; their imports and paths are not updated.
+
 The plan and decision log `exp.md` (decisions D1–D50, cited below and in the code), `design_notes.md` and the two
 `full_precision/PLAN.md` files are archived in `jojo-track/archive/legacy-records/files/dsp_study/`.
 
@@ -103,8 +106,8 @@ dsp/full_precision/ hybrid/full_precision/
 arch/               nl_dpe_128x64_auto_both.xml (the study's FPGA; scripts/arch.py derives any RxC) and clock.sdc
 scripts/            run.py (gen | sim | vtr | sweep | table), mapping.py (shapes -> parameters), gen.py (the launch
                     file), vtr.py (the flow and the gates), arch.py, dpe_cycles.py (the legacy simulator),
-                    gen_nl_table.py (the CLB tables), check_modules.py (the gate on the RTL copies), import_runs.py
-                    (the VTR records of builds made before the move, with their provenance); the sweep at n = 2048:
+                    gen_nl_table.py (the CLB tables), check_modules.py (the gate on the RTL copies); the sweep
+                    at n = 2048:
                     build.py (the VTR builds), collect.py, dsp_cycles.py (the cycle model), head_sweep.py,
                     time_split.py (fill, core and drain of each point), page.py,
                     render_page.py (PNG files of the page, light and dark), mem_plan.py and mem_profiles.json (the

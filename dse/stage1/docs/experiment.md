@@ -347,7 +347,7 @@ The module work and its gates are in `architecture.md` §7–§8. The experiment
    - pricing: area, latency and EDAP per build from the VTR counts (`dse/stage1/attn_rows.py --vtr`; the FC rows the same way
      with `dse/stage1/fc_rows.py --vtr`).
 4. **Figures**, per family (FC: the 48 snapshot rows; attention: the 72 builds), as v2's `rank_dse.py`, `plot_dse.py`
-   and `plot_pareto_family.py` (matplotlib, the miniconda Python):
+   and `plot_pareto_family.py` (matplotlib):
    - **geomean ranking** (§5 notation, since 2026-10-17): rank by $G_{EDAP}$, lower is better. One figure with four
      panels: the R × C map of $G_{EDAP}$; the per-workload EDAP scores in rank order with $G_{EDAP}$; $G_{EDAP}$ per
      config; $G_E$, $G_D$ and $G_A$. The raw data only (you, 2026-10-16): each build's Fmax is the mean of its three

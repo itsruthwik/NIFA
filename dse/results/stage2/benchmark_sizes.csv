@@ -1,5 +1,0 @@
-benchmark,clb,dsp,mem,io,clocks,clb_pct_of_original,fits_every_file,device_ok,synth,pack,pack_s,netlist_sha256,note
-LU32PEEng,5806,32,275,216,1,6.70,1,1,ok,ok,715.92,9cbc22ccde3ab145bc56e2bb643dcdc6232f53752485f52df77fda4ab895608e,
-mcml,6047,97,294,392,1,6.98,1,1,ok,ok,198.08,4750be591fcd5c1e44b45f588b5ca6667069fcbfeb3d636ec13764453d022e9d,
-LU64PEEng,11170,64,555,216,1,12.89,1,1,ok,ok,1983.02,900ca4e70891420d362f803e57f5d7b2678b7d2911d29d4a38259c3406997ba7,
-stereovision2,1265,200,0,331,1,1.46,1,1,ok,ok,21.42,6d1666a86d60ec6b71bac1e906ce5951cc98781b336d6f037ffcc0c144962dce,

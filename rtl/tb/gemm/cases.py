@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """cases.py — case writer of `gemm_top`: stimulus -> model run -> GATE 1 against the oracle -> the testbench's files
-(rtl/spec/gemm.md §7; sim/legacy/simulator.md §4.4).
+(rtl/spec/gemm.md §7; core/model/simulator.md §4.4).
 
-The module's test graph is the FC workload (sim/legacy/models/fc.py): an X row source -> `gemm_top` -> a Y sink. GATE 1
+The module's test graph is the FC workload (core/model/models/fc.py): an X row source -> `gemm_top` -> a Y sink. GATE 1
 compares every row's output with the oracle (oracle/gemm_ref.compute_gemm: the low byte of X W).
 """
 from __future__ import annotations
@@ -15,13 +15,12 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "sim"))
-sys.path.insert(0, str(ROOT / "rtl" / "oracle"))
-import gemm_ref  # noqa: E402  (the oracle: used here only, never by the model)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # the repository root: imports are package paths
+from rtl.oracle import gemm_ref  # noqa: E402  (the oracle: used here only, never by the model)
 
-from legacy.core.engine import portWords, run  # noqa: E402
-from legacy.core.records import planeWords  # noqa: E402
-from legacy.models.fc import extent, fc, result  # noqa: E402
+from core.model.framework.engine import portWords, run  # noqa: E402
+from core.model.framework.records import planeWords  # noqa: E402
+from core.model.models.fc import extent, fc, result  # noqa: E402
 
 P = 8
 

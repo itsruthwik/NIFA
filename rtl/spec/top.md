@@ -3,14 +3,14 @@
 Status: 2026-10-15, F4 / phase D, **closed**: model ALL PASS; RTL bring-up 5/5 and gate H 6/6 at 64×64 (every
 event, the cycles and the values equal the model's); VTR smoke at 128×128 (278 / 278 crossbars, 116.5 MHz); `att_ctrl`
 rtl-pinned (`LEDGER.md`). This is the head's contract: the
-controller's behavior model `sim/legacy/models/attentionController.py`, the head workload
-`sim/legacy/models/attentionHead.py`, and both RTL twins (`rtl/{sim,vtr}/{att_ctrl,att_head}.v`) implement it, and
+controller's behavior model `core/model/models/attentionController.py`, the head workload
+`core/model/models/attentionHead.py`, and both RTL twins (`rtl/{sim,vtr}/{att_ctrl,att_head}.v`) implement it, and
 gate H pins every latency named here. Built on the
 validated modules (`rtl/spec/gemm.md`, `rtl/spec/dimm.md`, `rtl/spec/softmax.md`, `rtl/spec/softmax_acc.md`) and
 `rtl/spec/architecture.md` §4.1, §4.7 and §5. Refinements of §4.7 made while writing this spec are listed in §10.
 
 **2026-10-22, the bit-plane pass** (§10 item 6): X and $O_8$ move as bit planes, and a token burst is 8 plane words
-(`rtl/spec/xbar.md`, `rtl/spec/architecture.md` §3.1). The behavior models implement this version. 2026-10-23: both RTL
+(`core/spec/xbar.md`, `rtl/spec/architecture.md` §3.1). The behavior models implement this version. 2026-10-23: both RTL
 twins implement it (`LOADX` = 8, `BUF` removed); gate H 6/6 and the bring-up 5/5 at 64×64.
 
 **2026-10-23, the soft-logic trims** (your go): E4 and E8 carry value words (`rtl/spec/architecture.md` §3.1), the DIMM
@@ -140,7 +140,7 @@ holds:
 - the head runs ($c \ge t_s +$ `RUN_LAT`);
 - no burst of the copy is in progress (its plane count, started by `x_v` rising, is back to 0);
 - `gq_rdy`$[p]$, `gk_rdy`$[p]$ and `gv_rdy`$[p]$ are high (after the copy's previous burst: its GEMMs' `acam_done` + 1,
-  the pass rule of `rtl/spec/xbar.md`; until 2026-10-22 `msb_fire` + 1);
+  the pass rule of `core/spec/xbar.md`; until 2026-10-22 `msb_fire` + 1);
 - token $t$ is left ($t < n$);
 - QK A staging: $f_{qa}(c) + 2 > \lfloor t/NB_A \rfloor$; QK B staging: $f_{qb}(c) + 2 > \lfloor t/B_{kv} \rfloor$; PV B
   credit (edge E3, `PB_CAP` = 4 rows per copy): $f_{pb}(c) + 4 P_{proj} > t$. Here $f_x(c)$ counts the pulses of
@@ -170,7 +170,7 @@ lasts one cycle.
 
 ## 6 The model
 
-`att_ctrl`'s model (`sim/legacy/models/attentionController.py`, `AttCtrl`) has these processes:
+`att_ctrl`'s model (`core/model/models/attentionController.py`, `AttCtrl`) has these processes:
 
 | process | steps | needs | emits |
 |---|---|---|---|
@@ -230,7 +230,7 @@ rule, $X_S = 16$).
    the 432 DSE builds (up to 8.9 % of the cycles); with 4 it binds on none (the pre-bit-plane timing). The PV DIMM writes V
    rows in row order, so the copies' bursts must start in token order (§3); a starved copy would otherwise let the
    other copies' rows overrun their row registers. The model raises on a violation (the PV DIMM's B port check).
-6. **The bit-plane pass** (user, 2026-10-21/22; `rtl/spec/xbar.md`).
+6. **The bit-plane pass** (user, 2026-10-21/22; `core/spec/xbar.md`).
    - **X:** a token burst is 8 plane words of $V \cdot ROWS_X$ bits per copy (`x_d` $P_{proj} V \cdot ROWS_X$ bits;
      `ROWS_X` is a derived header parameter of `att_head`, since a port width cannot use a body localparam), so
      `LOADX` = $P$ for

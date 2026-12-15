@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""testCore.py — core.py's Core against the platform layer it was copied from (sim/legacy/platform/platform.py).
+"""testCore.py — core.py's Core against the platform layer it was copied from (core/model/platform/platform.py).
 
 Regression (2026-10-20): `python core.py` stopped in Core.__init__: json.load on a string, then the JSON key
 buffer_size read as buf_size, then units, areas and energies built over all five COMPONENTS (also the output stage the
@@ -22,7 +22,7 @@ getters that change no state; program(): identity on square, wide and tall array
 with int8 extremes, a stored copy, reprogramming, the modes each platform has, and the inputs it must reject; the
 name, a path and a dict load the same core; an unknown config raises FileNotFoundError;
 `python core.py` exits 0. Core checks no geometry (neither does Platform), so zero or negative sizes are not tested.
-Run: python3 sim/testCore.py
+Run: python3 sim/tests/testCore.py
 """
 from __future__ import annotations
 
@@ -37,13 +37,13 @@ import numpy as np
 sys.dont_write_bytecode = True                                     # no __pycache__ beside core.py
 HERE = Path(__file__).resolve().parent
 SIM = HERE.parent
-sys.path[:0] = [str(SIM)]
-import core  # noqa: E402
-from legacy.platform import area, prices  # noqa: E402
-from legacy.platform.platform import Platform  # noqa: E402
+sys.path[:0] = [str(SIM.parent)]                                  # the repository root: imports are package paths
+from sim import core  # noqa: E402
+from core.model.platform import area, prices  # noqa: E402
+from core.model.platform.platform import Platform  # noqa: E402
 
 CONFIGS = {"nl_dpe": SIM / "nl_dpe.json", "azure_lily": SIM / "azure_lily.json"}         # beside core.py
-LEGACY_CONFIGS = {name: SIM / "legacy" / "platform" / f"{name}.json" for name in CONFIGS}  # the legacy simulator's
+LEGACY_CONFIGS = {name: SIM.parent / "core" / "model" / "platform" / f"{name}.json" for name in CONFIGS}  # the legacy simulator's
 GEOMETRIES = (None, (1, 1), (128, 64), (64, 128), (1000, 17), (1024, 256))   # None: the JSON's own R x C
 AREA_KEY = {"crossbar": "area_um2_per_cell", "input_buffer": "area_um2_per_bit",
             "output_buffer": "area_um2_per_bit", "acam": "area_um2_per_col", "adc": "area_um2_per_adc"}
