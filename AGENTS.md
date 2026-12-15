@@ -8,14 +8,14 @@ never depend on them).
 
 ## Layout
 - `dpe/` the NL-DPE block: `rtl/` (`dpe_nldpe.v` behavioral, `dpe_blackbox.v` the VTR port contract), `spec/xbar.md`,
-  `tb/gen_cases.py`. No Python packages here.
+  `tb/gen_cases.py`, `utils/nldpe_ref.py` (the value oracle of one pass). No Python packages here.
 - `vtr/` `arch/` (one arch XML per size, from `gen_arch.py`), `clock.sdc`, `space.py` (crossbar sizes and workload
   shapes, defined once), the flow (`smoke.py`, `vtr_dse.py`, `dse_resume.py`, `dse_watch.py`, `run_vtr.py`); runs
   write under `work/vtr/`; needs `VTR_ROOT`.
 - `sim/` the Python simulator (`core.py`, `kernel.py`, `schedule.py`, `utils.py`, `tests/`); `sim/legacy/` the
   RTL-exact model (`framework/`, `models/`, `platform/`, `tests/`, `f2_check.py`).
-- `rtl/` the modules built on the block: twins `sim/` and `vtr/`, `tb/`, `oracle/` (the numpy oracles, the block's
-  `nldpe_ref.py` included), `spec/`, `tools/` (the gates).
+- `rtl/` the modules built on the block: twins `sim/` and `vtr/`, `tb/`, `oracle/` (the numpy oracles of the modules),
+  `spec/`, `tools/` (the gates).
 - Imports are package paths from the repository root.
 - `atlas/` ATLAS (`itsruthwik/atlas`); `jojo-track/` the tracker; `work/` runs and logs, `runs/` scratch, both
   gitignored.

@@ -1,40 +1,19 @@
 #!/usr/bin/env python3
-"""nldpe_ref.py — NumPy value reference for the NL-DPE primitive (v2 clean-room).
+"""nldpe_ref.py — the NumPy value reference of one `dpe` pass (dpe/spec/xbar.md §1): plain math, no state, no time.
 
-Role
-----
-Independent numerical reference, transcribed from the spec
-`v2/sim/spec/dpe_nldpe.md` (**v2.0 integer dataflow, 2026-09-14**). Plain math, no
-state, no time. The OOP behavior simulator (`v2/sim/nldpe_sim.py`) must agree
-with this file bit-exactly on values; the legacy oracle (`rtl_flow/smoke/
-oracles/nldpe_mac_oracle.py`) is a structural reference only.
-
-Integer arithmetic is EXACT: there is no rounding and no summation-order
-contract (P22). The simulator must still mirror the hardware's per-slice
-structure, but any correct integer evaluation is bit-identical.
+Integer arithmetic is exact: no rounding and no summation-order contract, so any correct integer evaluation of the
+hardware's bit-serial sum is bit-identical to `compute_y`.
 
 Conventions
 -----------
-* W : np.int8 [R, C] — weight matrix (spec §2 T4), stationary.
-* X : np.int8 [M, R] — M activation vectors, one per pass (§2 T1).
-* y : np.int32 [M, C] — exact crossbar output, §6 F2.
-* Modes are integers 0..3 matching nl_dpe_control[1:0] (§4.1):
-  0=REGULAR, 1=ACTIVATION, 2=EXP, 3=LOG (integer forms, P24).
-* ACAM output: np.int8 in column order (§2 T2). The 40-bit stream exposes the
-  same 8 bits as bytes; unsigned representation appears only at serialization
-  (packers, .mem files, TB byte compares) — flattening a pass's row (c-order)
-  IS the §4.5 stream order.
-* Overflow policy (A17/P25): |y| <= R * 2^14, so int32 is exact for
-  R <= 131072; EXP uses a wider intermediate.
+* W : np.int8 [R, C], the stationary weights; X : np.int8 [M, R], one input vector per pass.
+* y : np.int32 [M, C], the exact crossbar output.
+* Modes 0..3 match nl_dpe_control[1:0]: 0 REGULAR, 1 ACTIVATION, 2 EXP, 3 LOG (integer forms).
+* ACAM output: np.int8 per column; |y| <= R * 2^14, so int32 is exact for R <= 131072; EXP uses a wider
+  intermediate.
 
-Weights are NOT streamed as data (P23): programming is a one-time WEIGHT-strobe
-load handled at TB/system level; this reference takes W directly as an array.
-
-Spec sections implemented here (transcribe, don't improvise):
-  §6 F1/F2 — compute_y (exact integer MAC)
-  §6 F3   — trunc8, acam_transform (integer mode forms)
-  §4.2    — pack_weight_stream (stimulus side; WEIGHT strobe, P23)
-  §4.3    — pack_act_stream
+Contents: compute_y (the exact MAC), trunc8 and acam_transform (the output stage), and the identity-pass conversion
+of a stream (identity_pass, convert_stream, convert_packed). Self-test: python3 dpe/utils/nldpe_ref.py
 """
 
 from __future__ import annotations
@@ -170,46 +149,8 @@ def convert_packed(vecs: np.ndarray, mode: int, R: int = 256, C: int = 256
     return out[:K * d].reshape(K, d), 1
 
 
-def pack_act_stream(x_m: np.ndarray) -> list[int]:
-    """§4.3 — one pass's activation byte stream packed into 40-bit words.
-
-    Byte #j (j = 0 .. R-1) carries x_m[j] (activation for crossbar row j).
-    5 bytes per word: word bit `8i+7 : 8i` = byte (5t + i), i = 0..4.
-    LOAD_CYC = ceil(R*8/40);  R=256 -> 52 words.
-    Serialization boundary: int8 values are masked to unsigned bytes here
-    (& 0xFF) — the only place signedness is dropped.
-
-    Returns a list of Python ints (0 .. 2**40-1), one per word, in stream
-    order. The .mem hex file (Stage 1.5) is one 10-hex-digit line per word.
-
-    Weights are programmed by strobe — see `pack_weight_stream` (P23).
-    """
-    b = np.ascontiguousarray(x_m).view(np.uint8)      # (R,)
-    n = -(-b.size // 5)                               # number of words
-    buf = np.concatenate([b, np.zeros(n*5 - b.size, dtype=np.uint8)]).reshape(n, 5)
-    shifts = np.array([0, 8, 16, 24, 32], dtype=np.uint64)     # (5,)
-    words = (buf.astype(np.uint64) << shifts).sum(axis=1)      # (n,)
-    return [int(w) for w in words]
-
-
-def pack_weight_stream(W: np.ndarray) -> list[int]:
-    """§4.2 (P23) — int8 weights packed into 40-bit WEIGHT-strobe words.
-
-    One int8 weight per strobe cycle on `data_in[7:0]` (upper bits zero),
-    row-major row-outer: word #k (k = 0 .. R*C-1) carries W[k // C, k % C] as
-    an unsigned byte. WR_CYC = R*C, one-time, excluded from per-pass formulas.
-
-    Returns a list of Python ints (0 .. 255). The .mem hex file (Stage 1.5) is
-    one 10-hex-digit line per word.
-    """
-    Wb = np.asarray(W, dtype=np.int8)
-    assert Wb.ndim == 2, "W must be [R, C]"
-    return [int(b) for b in np.ascontiguousarray(Wb).reshape(-1).view(np.uint8)]
-
-
 # ---------------------------------------------------------------------------
-# Self-test — run:  python3 nldpe_ref.py
-# All asserts must pass before the simulator work starts.
+# Self-test
 # ---------------------------------------------------------------------------
 def _self_test() -> None:
     rng = np.random.default_rng(0)
@@ -286,21 +227,6 @@ def _self_test() -> None:
             raise AssertionError(f"mode {bad} should raise ValueError")
         except ValueError:
             pass
-
-    # ── §4.3 activation packer: word count + byte order ──
-    words_x = pack_act_stream(X[0])
-    assert len(words_x) == -(-R * 8 // 40), "LOAD_CYC mismatch"
-    x_bytes = [(words_x[t] >> (8 * i)) & 0xFF for t in range(len(words_x)) for i in range(5)]
-    assert bytes(x_bytes[:R]) == X[0].tobytes(), "act byte order wrong"
-
-    # ── §4.2 weight packer: count, row-major order, byte round-trip ──
-    words_w = pack_weight_stream(W)
-    assert len(words_w) == R * C, "WR_CYC mismatch"
-    assert all(0 <= w <= 255 for w in words_w), "weight word must be a byte"
-    assert words_w[0] == int(W[0, 0].view(np.uint8)), "first word order wrong"
-    assert words_w[-1] == int(W[R - 1, C - 1].view(np.uint8)), "last word order wrong"
-    wt_rt = np.array(words_w, dtype=np.uint8).view(np.int8).reshape(R, C)
-    assert np.array_equal(wt_rt, W), "weight byte round-trip failed"
 
     # ── §6 F5-F8 operator pass layer ───────────────────────────────────────
     # F5: one pass equals the elementwise ACAM on the same [R] window.

@@ -49,7 +49,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # the repository root: imports are package paths
-from rtl.oracle import nldpe_ref as ref  # noqa: E402
+from dpe.utils import nldpe_ref as ref  # noqa: E402
 
 MODE_REGULAR = 0
 
