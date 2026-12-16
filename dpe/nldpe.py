@@ -137,7 +137,7 @@ def main():
     ap.add_argument("--rows-used", type=int, help="rows in use per pass (default R)")
     ap.add_argument("--cols-used", type=int, help="columns in use per pass (default C)")
     ap.add_argument("--mode", choices=MODES, default="REGULAR", metavar="MODE",
-                    help=f"ACAM operation, one of {', '.join(MODES)} (default REGULAR; the same cost in every mode)")
+                    help=f"ACAM operation, one of {', '.join(MODES)} (default REGULAR)")
     ap.add_argument("--passes", type=int, default=1, help="passes run back to back (default 1)")
     a = ap.parse_args()
     R, C = a.rows, a.cols
