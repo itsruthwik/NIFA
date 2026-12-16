@@ -9,9 +9,6 @@ product, in one of MODES) as 8 bit planes. This file does not compute those valu
   cost    area by component, and the energy of one pass with its port traffic
   tile    the block's VTR tile: its pins, its area in MWTA, its width and height in grid cells
 
-The numbers are the constants below; their sources are in sim/nl_dpe.json (compute_tile.sources). Standard
-library only.
-
 Run: python3 dpe/nldpe.py --rows 256 --cols 128 [--rows-used N] [--cols-used N] [--mode EXP] [--passes N]
 """
 
