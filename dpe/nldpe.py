@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""nldpe.py: a model of the NL-DPE block `dpe` (dpe/spec/xbar.md), at P = 8.
+"""nldpe.py: a timing and cost model of the NL-DPE block `dpe` (dpe/spec/xbar.md), at P = 8.
 
-The block is an R x C crossbar of int8 weights with an ACAM output stage. A pass takes an int8 input vector x (R
-elements) as 8 bit planes, one per cycle, and drains one int8 value per column as 8 bit planes. This file models:
+The block is an R x C crossbar of int8 weights with an ACAM output stage. A pass takes an int8 input vector (R
+elements) as 8 bit planes, one per cycle, and drains one int8 value per column (the ACAM form of the column's dot
+product, in one of MODES) as 8 bit planes. This file does not compute those values; it models what a pass costs:
 
-  values  the exact dot product of x with each column, then the ACAM form of the mode, kept as the low byte (spec §4)
   timing  the cycle of every event of a pass, and the next cycle a burst may start (spec §5)
   cost    area by component, and the energy of one pass with its port traffic
   tile    the block's VTR tile: its pins, its area in MWTA, its width and height in grid cells
 
-The numbers are in nldpe.json beside this file, with their sources. Needs numpy.
+The numbers are in nldpe.json beside this file, with their sources. Standard library only.
 
 Self-test: python3 dpe/nldpe.py
 """
@@ -18,34 +18,11 @@ import json
 import math
 from pathlib import Path
 
-import numpy as np
-
 DATA = json.loads(Path(__file__).with_name("nldpe.json").read_text(encoding="utf-8"))
+TILE = DATA["tile"]
 
 P = 8                                                   # bits per element: planes per burst and per drain
-MODES = ("REGULAR", "ACTIVATION", "EXP", "LOG")         # index = nl_dpe_control
-MAX_ROWS = 2 ** 17 - 1                                  # |y| <= R * 2^14 fits int32 exactly up to here
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Values (spec §4)
-# ---------------------------------------------------------------------------------------------------------------------
-
-def trunc8(z):
-    """Clamp to int32, then keep the low byte as int8: a two's-complement wrap, not a saturation."""
-    z = np.clip(np.asarray(z, dtype=np.int64), -2 ** 31, 2 ** 31 - 1)
-    return (z & 0xFF).astype(np.uint8).view(np.int8)
-
-
-def acam(y, mode):
-    """The ACAM's output byte for the dot products y in one of MODES."""
-    y = np.asarray(y, dtype=np.int64)
-    forms = {"REGULAR": lambda: y, "ACTIVATION": lambda: np.maximum(y, 0),
-             "EXP": lambda: 1 + y + y * y // 2,          # y * y >= 0, so // 2 is floor(y^2 / 2)
-             "LOG": lambda: y - 1}
-    if mode not in forms:
-        raise ValueError(f"unknown ACAM mode {mode!r}, expected one of {MODES}")
-    return trunc8(forms[mode]())
+MODES = ("REGULAR", "ACTIVATION", "EXP", "LOG")         # the ACAM forms, index = nl_dpe_control; same cost in each
 
 
 def extent(R, C, rows_used=None, cols_used=None):
@@ -57,29 +34,9 @@ def extent(R, C, rows_used=None, cols_used=None):
     return rows_used, cols_used
 
 
-def pass_values(W, x, mode, rows_used=None, cols_used=None):
-    """One pass: weights W int8 [R, C], input x int8 [R]. Returns y, the exact dot products (int64 [C]), and the
-    output bytes (int8 [C]). Rows past rows_used read as 0; columns past cols_used output 0."""
-    W, x = np.asarray(W, dtype=np.int64), np.asarray(x, dtype=np.int64)
-    if W.ndim != 2 or x.shape != (W.shape[0],):
-        raise ValueError(f"W must be [R, C] and x [R], got {W.shape} and {x.shape}")
-    R, C = W.shape
-    rows_used, cols_used = extent(R, C, rows_used, cols_used)
-    if R > MAX_ROWS:
-        raise ValueError(f"R = {R}: the 32-bit accumulator is exact only up to {MAX_ROWS} rows")
-    for name, a in (("W", W), ("x", x)):
-        if a.min(initial=0) < -128 or a.max(initial=0) > 127:
-            raise ValueError(f"{name} must be int8")
-    y = x[:rows_used] @ W[:rows_used]
-    out = acam(y, mode)
-    out[cols_used:] = 0
-    return y, out
-
-
 # ---------------------------------------------------------------------------------------------------------------------
 # Timing (spec §5), in cycles
 # ---------------------------------------------------------------------------------------------------------------------
-
 FIRE_LAT = 1    # a plane is accumulated the cycle after it arrives
 ACAM_LAT = 1    # the ACAM fires the cycle after the MSB plane is accumulated
 DRAIN_LAT = 1   # the first output plane leaves the cycle after the ACAM
@@ -108,7 +65,6 @@ def pass_cycles():
 # ---------------------------------------------------------------------------------------------------------------------
 # Cost
 # ---------------------------------------------------------------------------------------------------------------------
-
 def units(R, C):
     """Each component's count: R x C cells, R input-buffer bits (one plane), C x P output-buffer bits, C ACAM
     columns."""
@@ -142,12 +98,8 @@ def pass_energy_pj(R, C, rows_used=None):
 # ---------------------------------------------------------------------------------------------------------------------
 # VTR tile (spec §3.2)
 # ---------------------------------------------------------------------------------------------------------------------
-
-TILE = DATA["tile"]
-
-
 def pins(R, C):
-    """(in, out) pins besides clock and reset: R data + the control pins, C data + the status pins (spec §3.2)."""
+    """(in, out) pins besides clock and reset: R data + the control pins, C data + the status pins."""
     return R + TILE["control_pins"], C + TILE["status_pins"]
 
 
@@ -181,49 +133,6 @@ def _raises(f):
     except ValueError:
         return True
     return False
-
-
-def _test_values():
-    # the ACAM forms on hand vectors: the low byte wraps (no saturation at 8 bits), EXP clamps to int32 first
-    assert trunc8(np.array([130, -130, 3, -3, 2 ** 31, -2 ** 31])).tolist() == [-126, 126, 3, -3, -1, 0]
-    assert acam(np.array([130, -130, 3, -3]), "REGULAR").tolist() == [-126, 126, 3, -3]
-    assert acam(np.array([-3, 0, 2, 300]), "ACTIVATION").tolist() == [0, 0, 2, 44]
-    assert acam(np.array([0, 1, -1, 2048, 1 << 24]), "EXP").tolist() == [1, 2, 0, 1, -1]
-    assert acam(np.array([1, 3, -1, 2, -128]), "LOG").tolist() == [0, 2, -2, 1, 127]
-    assert _raises(lambda: acam(np.zeros(1), "TANH"))
-
-    # a pass equals the bit-serial sum of the spec written out: plane b weighted 2^b, the MSB plane subtracted; rows
-    # past rows_used read 0, columns past cols_used output 0
-    def bit_serial(W, x):
-        bits = x.astype(np.int64) & 0xFF
-        s = [((bits >> b) & 1) @ W.astype(np.int64) for b in range(P)]
-        return sum(s[b] << b for b in range(P - 1)) - (s[P - 1] << (P - 1))
-
-    forms = {"REGULAR": lambda v: v, "ACTIVATION": lambda v: max(v, 0), "EXP": lambda v: 1 + v + v * v // 2,
-             "LOG": lambda v: v - 1}
-    rng = np.random.default_rng(1)
-    for R, C in ((8, 8), (16, 5), (5, 16)):
-        W = rng.integers(-128, 128, size=(R, C))
-        W[0, 0], W[-1, -1] = -128, 127
-        x = rng.integers(-128, 128, size=R)
-        x[0] = -128
-        for rows, cols in ((R, C), (1, 1), (R // 2, C - 1)):
-            xr = x.copy()
-            xr[rows:] = 0
-            for mode, f in forms.items():
-                y, out = pass_values(W, x, mode, rows, cols)
-                assert y.tolist() == bit_serial(W, xr).tolist(), (R, C, rows, mode)
-                want = [((max(min(f(int(v)), 2 ** 31 - 1), -2 ** 31) + 128) & 0xFF) - 128 for v in y]
-                assert out.tolist() == want[:cols] + [0] * (C - cols), (R, C, rows, cols, mode)
-    # EXP's int32 clamp inside a pass: 4 rows of -128 x -128 give y = 2^16 and 1 + y + y^2 / 2 > 2^31 - 1, byte 0xFF
-    y, out = pass_values(np.full((4, 1), -128), np.full(4, -128), "EXP")
-    assert y.tolist() == [2 ** 16] and out.tolist() == [-1]
-    # refusals: the extent, int8 ranges, the input length
-    for bad in ((0, None), (9, None), (None, 0), (None, 9)):
-        assert _raises(lambda: extent(8, 8, *bad)), bad
-    assert _raises(lambda: pass_values(np.full((2, 2), 128), np.zeros(2), "REGULAR"))
-    assert _raises(lambda: pass_values(np.zeros((2, 2)), np.full(2, -129), "REGULAR"))
-    assert _raises(lambda: pass_values(np.zeros((2, 2)), np.zeros(3), "REGULAR"))
 
 
 def _test_timing():
@@ -260,13 +169,14 @@ def _test_cost():
         assert math.isclose(e["port"], port, rel_tol=1e-12), (R, C)
         assert math.isclose(e["total"], total, rel_tol=1e-12), (R, C)
         assert math.isclose(sum(v for k, v in e.items() if k != "total"), total, rel_tol=1e-12)
-    # refusals: R outside COFFE's table, rows_used out of range
+    # refusals: the extent, R outside COFFE's table, rows_used out of range
+    for bad in ((0, None), (9, None), (None, 0), (None, 9)):
+        assert _raises(lambda: extent(8, 8, *bad)), bad
     for f in (lambda: tile_shape(1024, 64), lambda: tile_shape(100, 64), lambda: pass_energy_pj(8, 8, 9)):
         assert _raises(f)
 
 
 if __name__ == "__main__":
-    _test_values()
     _test_timing()
     _test_cost()
     print("nldpe self-test: ALL PASS")
