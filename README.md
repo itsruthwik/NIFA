@@ -7,7 +7,6 @@ Azure-Lily?
 | folder | holds |
 |---|---|
 | `dpe/` | the block: its RTL (`dpe`), spec, testbench and cost model. `dpe/README.md` |
-| `vtr/` | the FPGA architectures with the block, the crossbar sizes and workload shapes (`space.py`), and the VTR flow. `vtr/README.md` |
 | `atlas/` | the ATLAS compilation flow (`itsruthwik/atlas`, branch `Max`), a submodule |
 | `jojo-track/` | the project tracker, a submodule |
 | `work/` | runs and logs; never committed |
@@ -17,10 +16,8 @@ Azure-Lily?
 
 - `python3` with numpy on `PATH` (3.11 or later); matplotlib for figures.
 - Verilator for the block's testbench (`dpe/README.md`).
-- VTR for synthesis: `VTR_ROOT` set to a built checkout (`vtr/README.md`).
 
-Code is imported by package path from the repository root (`from vtr.space import CONFIGS`); every script runs
-from the root: `python3 <folder>/<script>.py`.
+Every script runs from the repository root: `python3 <folder>/<script>.py`.
 
 ## ATLAS
 

@@ -1,7 +1,7 @@
 // nldpe_blackbox.v - the port list of the `dpe` hard block for VTR (spec: dpe/spec/xbar.md §3); no body.
 //
-// VTR binds every `dpe` instance to the architecture's <model name="dpe"> (vtr/arch/nl_dpe_<R>x<C>_auto.xml), whose
-// pins give the widths. The ports must equal nldpe.v's (rtl/tools/check_twins.py checks this).
+// VTR binds every `dpe` instance to the architecture's <model name="dpe">, whose pins give the widths.
+// The ports must equal nldpe.v's.
 
 `timescale 1ns / 1ps
 

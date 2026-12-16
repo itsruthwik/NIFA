@@ -62,7 +62,7 @@ values only, never timing. The black box has only `KERNEL_WIDTH` and `NUM_COLS`;
 
 ### 3.2 VTR tile pins
 
-The architecture XML (`vtr/arch/nl_dpe_<R>x<C>_auto.xml`, from `vtr/gen_arch.py`) declares the block as
+The architecture XML declares the block as
 `<model name="dpe">` in tile `wc`:
 
 | tile pin | width | block ports, in order |
