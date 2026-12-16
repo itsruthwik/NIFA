@@ -8,15 +8,10 @@ never depend on them).
 
 ## Layout
 - `dpe/` the NL-DPE block: `rtl/` (`nldpe.v` behavioral, `nldpe_blackbox.v` the VTR port contract), `spec/xbar.md`,
-  `tb/` (the Verilator testbench, `make -C dpe/tb test`: `tb_dpe.cpp`, `Makefile`). No Python packages here.
-- `vtr/` `arch/` (one arch XML per size, from `gen_arch.py`), `clock.sdc`, `space.py` (crossbar sizes and workload
-  shapes, defined once), the flow (`smoke.py`, `vtr_dse.py`, `dse_resume.py`, `dse_watch.py`, `run_vtr.py`); runs
-  write under `work/vtr/`; needs `VTR_ROOT`.
-- `sim/` the Python simulator (`core.py`, `kernel.py`, `schedule.py`, `utils.py`, `tests/`); `sim/legacy/` the
-  RTL-exact model (`framework/`, `models/`, `platform/`, `tests/`, `f2_check.py`).
-- `rtl/` the modules built on the block: twins `sim/` and `vtr/`, `tb/`, `oracle/` (the numpy oracles of the modules),
-  `spec/`, `tools/` (the gates).
-- Imports are package paths from the repository root.
+  `tb/` (the Verilator testbench, `make -C dpe/tb test`: `tb_dpe.cpp`, `Makefile`), `nldpe.py` (the block's cost
+  model, a script: `python3 dpe/nldpe.py --help`), `README.md`.
+- `rtl/`, `sim/`, `vtr/` at the root are retired: gitignored, present only on the owner's machine. Nothing tracked
+  may depend on them.
 - `atlas/` ATLAS (`itsruthwik/atlas`); `jojo-track/` the tracker; `work/` runs and logs, `runs/` scratch, both
   gitignored.
 - `local/` gitignored, never committed: data that must not be in git and work taken out of it, at their old
