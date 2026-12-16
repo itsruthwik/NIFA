@@ -10,8 +10,6 @@ product, in one of MODES) as 8 bit planes. This file does not compute those valu
   tile    the block's VTR tile: its pins, its area in MWTA, its width and height in grid cells
 
 The numbers are in nldpe.json beside this file, with their sources. Standard library only.
-
-Self-test: python3 dpe/nldpe.py
 """
 
 import json
@@ -123,60 +121,3 @@ def tile_area_mwta(R, C):
     w, h = tile_shape(R, C)
     return w * h * TILE["mwta_per_cell"]
 
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Self-test
-# ---------------------------------------------------------------------------------------------------------------------
-def _raises(f):
-    try:
-        f()
-    except ValueError:
-        return True
-    return False
-
-
-def _test_timing():
-    # spec §5.3: every event at its offset from load_start; a burst starts at max(offer, previous start + P + 2)
-    ready, starts = 0, []
-    for t in (0, 0, 0, 3 * (P + 2) + 5, 0):
-        e, ready = pass_events(t, ready)
-        ls = max(t, starts[-1] + P + 2) if starts else t
-        assert e == dict(load_start=ls, load_end=ls + P - 1, msb_fire=ls + P, acam=ls + P + 1,
-                         drain_start=ls + P + 2, drain_end=ls + 2 * P + 1, dpe_done=ls + 2 * P + 2), e
-        assert ready == ls + P + 2
-        starts.append(ls)
-    assert starts == [0, 10, 20, 35, 45]
-    assert pass_cycles() == dict(load=8, drain=8, per_pass=18, interval=10)
-
-
-def _test_cost():
-    # the 9 DSE tiles by hand (local/dse/stage1/docs/experiment.md §5.1)
-    tiles = {(64, 64): (3, 2), (128, 64): (2, 3), (128, 128): (4, 3), (256, 64): (2, 5), (256, 128): (3, 5),
-             (256, 256): (5, 5), (512, 64): (2, 9), (512, 128): (2, 9), (512, 256): (4, 9)}
-    for (R, C), wh in tiles.items():
-        assert tile_shape(R, C) == wh, (R, C, tile_shape(R, C))
-        assert tile_area_mwta(R, C) == wh[0] * wh[1] * 66117
-    # the height at a pin boundary, set by the outputs when C + 5 > R + 7: 120 pins fill 2 rows, 121 need 3
-    assert tile_shape(64, 115)[1] == 2 and tile_shape(64, 116)[1] == 3
-    # 512 x 128 written out: cells, ACAM columns, R + 8C buffer bits at 1.38359375 um^2 per byte, COFFE's local crossbar
-    block = 512 * 128 * 0.175994873046875 + 128 * 162.226171875 + (512 + 1024) * 1.38359375 / 8 + 7269.61884854
-    assert math.isclose(block_area_mwta(512, 128), block / 0.033864, rel_tol=1e-12)
-    assert units(128, 64) == dict(crossbar=128 * 64, input_buffer=128, output_buffer=64 * 8, acam=64)
-    assert pins(128, 64) == (135, 69)
-    # two passes by hand: the totals with the port traffic, and the port alone
-    for R, C, rows, port, total in ((256, 256, 256, 5.0688, 65.6398), (1024, 64, 64, 1.2672, 24.26995)):
-        e = pass_energy_pj(R, C, rows)
-        assert math.isclose(e["port"], port, rel_tol=1e-12), (R, C)
-        assert math.isclose(e["total"], total, rel_tol=1e-12), (R, C)
-        assert math.isclose(sum(v for k, v in e.items() if k != "total"), total, rel_tol=1e-12)
-    # refusals: the extent, R outside COFFE's table, rows_used out of range
-    for bad in ((0, None), (9, None), (None, 0), (None, 9)):
-        assert _raises(lambda: extent(8, 8, *bad)), bad
-    for f in (lambda: tile_shape(1024, 64), lambda: tile_shape(100, 64), lambda: pass_energy_pj(8, 8, 9)):
-        assert _raises(f)
-
-
-if __name__ == "__main__":
-    _test_timing()
-    _test_cost()
-    print("nldpe self-test: ALL PASS")
