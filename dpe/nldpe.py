@@ -9,21 +9,51 @@ product, in one of MODES) as 8 bit planes. This file does not compute those valu
   cost    area by component, and the energy of one pass with its port traffic
   tile    the block's VTR tile: its pins, its area in MWTA, its width and height in grid cells
 
-The numbers are in nldpe.json beside this file, with their sources. Standard library only.
+The numbers are the constants below; their sources are in nldpe.json beside this file. Standard library only.
 
 Run: python3 dpe/nldpe.py --rows 256 --cols 128 [--rows-used N] [--cols-used N] [--mode EXP] [--passes N]
 """
 
 import argparse
-import json
 import math
-from pathlib import Path
 
-DATA = json.loads(Path(__file__).with_name("nldpe.json").read_text(encoding="utf-8"))
-TILE = DATA["tile"]
-
+# ---------------------------------------------------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------------------------------------------------
 P = 8                                                   # bits per element: planes per burst and per drain
 MODES = ("REGULAR", "ACTIVATION", "EXP", "LOG")         # the ACAM forms, index = nl_dpe_control; same cost in each
+
+# Timing (spec §5), in cycles
+FIRE_LAT = 1    # a plane is accumulated the cycle after it arrives
+ACAM_LAT = 1    # the ACAM fires the cycle after the MSB plane is accumulated
+DRAIN_LAT = 1   # the first output plane leaves the cycle after the ACAM
+RDY_LAT = 1     # MSB_SA_Ready rises the cycle after the ACAM: the next burst may start
+
+# Area and energy per component
+CROSSBAR_UM2_PER_CELL = 0.175994873046875
+CROSSBAR_PJ_PER_CELL = 1.9989013671875e-05              # one cell, one input plane
+INPUT_BUFFER_UM2_PER_BIT = 0.17294921875                # the buffer holds one plane, R bits
+INPUT_BUFFER_PJ_PER_BYTE = 0.00495
+INPUT_BUFFER_ACCESSES_PER_BYTE = 3                      # external-buffer write and read, the internal write
+OUTPUT_BUFFER_UM2_PER_BIT = 0.17294921875               # the buffer holds the C outputs of P bits
+OUTPUT_BUFFER_PJ_PER_BYTE = 0.00495
+OUTPUT_BUFFER_ACCESSES_PER_BYTE = 2                     # write and read
+ACAM_UM2_PER_COL = 162.226171875
+ACAM_PJ_PER_COL = 0.17091796875                         # one column, one pass
+PORT_PJ_PER_BIT = 0.0012375                             # R bits in and C bits out per cycle
+
+# VTR tile
+CONTROL_PINS = 7                                        # nl_dpe_control[1:0], shift_add_control, w_buf_en, ...
+STATUS_PINS = 5                                         # MSB_SA_Ready, dpe_done, reg_full, shift_add_done, ...
+PINS_PER_TILE_ROW = 60
+MWTA_PER_CELL = 66117                                   # one grid cell: the routing-aware CLB tile
+UM2_PER_MWTA = 0.033864
+LOCAL_CROSSBAR_UM2 = {                                  # COFFE's local input crossbar for R + 7 inputs, by R
+    64: 221.171477274,
+    128: 679.785877064,
+    256: 2080.0886326,
+    512: 7269.61884854,
+}
 
 
 def extent(R, C, rows_used=None, cols_used=None):
@@ -38,11 +68,6 @@ def extent(R, C, rows_used=None, cols_used=None):
 # ---------------------------------------------------------------------------------------------------------------------
 # Timing (spec §5), in cycles
 # ---------------------------------------------------------------------------------------------------------------------
-FIRE_LAT = 1    # a plane is accumulated the cycle after it arrives
-ACAM_LAT = 1    # the ACAM fires the cycle after the MSB plane is accumulated
-DRAIN_LAT = 1   # the first output plane leaves the cycle after the ACAM
-RDY_LAT = 1     # MSB_SA_Ready rises the cycle after the ACAM: the next burst may start
-
 
 def pass_events(t_ready, ready_at=0):
     """A pass offered at cycle t_ready to a block whose next burst may start at ready_at (0 before its first pass).
@@ -74,10 +99,8 @@ def units(R, C):
 
 def area_um2(R, C):
     """Each component's area in um^2."""
-    per_unit = dict(crossbar=DATA["crossbar"]["area_um2_per_cell"],
-                    input_buffer=DATA["input_buffer"]["area_um2_per_bit"],
-                    output_buffer=DATA["output_buffer"]["area_um2_per_bit"],
-                    acam=DATA["acam"]["area_um2_per_col"])
+    per_unit = dict(crossbar=CROSSBAR_UM2_PER_CELL, input_buffer=INPUT_BUFFER_UM2_PER_BIT,
+                    output_buffer=OUTPUT_BUFFER_UM2_PER_BIT, acam=ACAM_UM2_PER_COL)
     return {k: n * per_unit[k] for k, n in units(R, C).items()}
 
 
@@ -87,11 +110,11 @@ def pass_energy_pj(R, C, rows_used=None):
     rows in use; the output port carries every column."""
     rows_used, _ = extent(R, C, rows_used)
     energy = dict(
-        crossbar=P * R * C * DATA["crossbar"]["energy_pj_per_cell"],
-        input_buffer=DATA["input_buffer"]["accesses_per_byte"] * rows_used * DATA["input_buffer"]["energy_pj_per_byte"],
-        output_buffer=DATA["output_buffer"]["accesses_per_byte"] * C * DATA["output_buffer"]["energy_pj_per_byte"],
-        acam=C * DATA["acam"]["energy_pj_per_col"],
-        port=(rows_used + C) * P * DATA["port"]["energy_pj_per_bit"])
+        crossbar=P * R * C * CROSSBAR_PJ_PER_CELL,
+        input_buffer=INPUT_BUFFER_ACCESSES_PER_BYTE * rows_used * INPUT_BUFFER_PJ_PER_BYTE,
+        output_buffer=OUTPUT_BUFFER_ACCESSES_PER_BYTE * C * OUTPUT_BUFFER_PJ_PER_BYTE,
+        acam=C * ACAM_PJ_PER_COL,
+        port=(rows_used + C) * P * PORT_PJ_PER_BIT)
     energy["total"] = sum(energy.values())
     return energy
 
@@ -101,28 +124,26 @@ def pass_energy_pj(R, C, rows_used=None):
 # ---------------------------------------------------------------------------------------------------------------------
 def pins(R, C):
     """(in, out) pins besides clock and reset: R data + the control pins, C data + the status pins."""
-    return R + TILE["control_pins"], C + TILE["status_pins"]
+    return R + CONTROL_PINS, C + STATUS_PINS
 
 
 def block_area_mwta(R, C):
     """The block's logic plus COFFE's local input crossbar (which depends on R only), in MWTA."""
-    local = TILE["local_crossbar_um2"].get(str(R))
-    if local is None:
-        raise ValueError(f"no COFFE local crossbar for R = {R} (nldpe.json has R = "
-                         f"{', '.join(TILE['local_crossbar_um2'])})")
-    return (sum(area_um2(R, C).values()) + local) / TILE["um2_per_mwta"]
+    if R not in LOCAL_CROSSBAR_UM2:
+        raise ValueError(f"no COFFE local crossbar for R = {R} (known R = {', '.join(map(str, LOCAL_CROSSBAR_UM2))})")
+    return (sum(area_um2(R, C).values()) + LOCAL_CROSSBAR_UM2[R]) / UM2_PER_MWTA
 
 
 def tile_shape(R, C):
-    """(width, height) of the block's tile in grid cells. A tile row carries pins_per_tile_row pins, so the height holds
+    """(width, height) of the block's tile in grid cells. A tile row carries PINS_PER_TILE_ROW pins, so the height holds
     the larger pin side; the width holds the block's area in whole columns of that height."""
-    h = -(-max(pins(R, C)) // TILE["pins_per_tile_row"])
-    return math.ceil(block_area_mwta(R, C) / (h * TILE["mwta_per_cell"])), h
+    h = -(-max(pins(R, C)) // PINS_PER_TILE_ROW)
+    return math.ceil(block_area_mwta(R, C) / (h * MWTA_PER_CELL)), h
 
 
 def tile_area_mwta(R, C):
     w, h = tile_shape(R, C)
-    return w * h * TILE["mwta_per_cell"]
+    return w * h * MWTA_PER_CELL
 
 
 
