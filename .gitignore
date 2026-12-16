@@ -4,3 +4,5 @@ __pycache__/
 *.vcd
 local/
 runs/
+/rtl/
+/sim/

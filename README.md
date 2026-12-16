@@ -6,10 +6,8 @@ Azure-Lily?
 
 | folder | holds |
 |---|---|
-| `dpe/` | the block: its RTL (`dpe`), spec and stimulus generator. `dpe/README.md` |
+| `dpe/` | the block: its RTL (`dpe`), spec, testbench and cost model. `dpe/README.md` |
 | `vtr/` | the FPGA architectures with the block, the crossbar sizes and workload shapes (`space.py`), and the VTR flow. `vtr/README.md` |
-| `sim/` | the Python simulator: a light cost model of workloads on crossbar fabrics; `sim/legacy/`, the RTL-exact model of the block and the modules. `sim/README.md` |
-| `rtl/` | the modules built on the block (GEMM, DIMM, online softmax, accumulator, the attention head), with their testbenches, specs, oracles (the block's included) and gates. `rtl/README.md` |
 | `atlas/` | the ATLAS compilation flow (`itsruthwik/atlas`, branch `Max`), a submodule |
 | `jojo-track/` | the project tracker, a submodule |
 | `work/` | runs and logs; never committed |
@@ -18,11 +16,11 @@ Azure-Lily?
 ## Environment
 
 - `python3` with numpy on `PATH` (3.11 or later); matplotlib for figures.
-- iverilog for the RTL testbenches.
+- Verilator for the block's testbench (`dpe/README.md`).
 - VTR for synthesis: `VTR_ROOT` set to a built checkout (`vtr/README.md`).
 
-Code is imported by package path from the repository root (`from sim.legacy.models.fc import fc`,
-`from sim.core import Core`); every script runs from the root: `python3 <folder>/<script>.py`.
+Code is imported by package path from the repository root (`from vtr.space import CONFIGS`); every script runs
+from the root: `python3 <folder>/<script>.py`.
 
 ## ATLAS
 

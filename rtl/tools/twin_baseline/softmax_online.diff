@@ -1,3 +1,0 @@
-@@
-- dpe #(.KERNEL_WIDTH(R), .NUM_COLS(C), .PRECISION(P), .ROWS_USED(RU), .COLS_USED(CU)) u_dpe (
-+ dpe u_dpe (

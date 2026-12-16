@@ -72,7 +72,7 @@ The architecture XML (`vtr/arch/nl_dpe_<R>x<C>_auto.xml`, from `vtr/gen_arch.py`
 | `O` | C + 5 | `data_out[C-1:0]`, `MSB_SA_Ready`, `dpe_done`, `reg_full`, `shift_add_done`, `shift_add_bypass_ctrl` |
 | `clk`, `reset` | 1 each | `clk`, `reset` |
 
-The block's area, energy and tile size are modeled in `sim/nldpe.py` with the numbers in `sim/nl_dpe.json`.
+The block's area, energy and tile size are modeled in `dpe/nldpe.py`, with the numbers as constants in the file.
 
 ## 4 Function
 
@@ -108,8 +108,7 @@ Only EXP can leave the int32 range; the RTL computes it at 64 bits before the cl
 ### 4.4 Extent
 
 Rows >= `ROWS_USED` read as zero. Columns >= `COLS_USED` output zero. Example: a DIMM loads the identity stacked
-twice (rows r and I + r map to column r, `ROWS_USED` = 2I) so that each column adds two inputs before EXP
-(`rtl/spec/dimm.md` §4).
+twice (rows r and I + r map to column r, `ROWS_USED` = 2I) so that each column adds two inputs before EXP.
 
 ### 4.5 Loading weights and mode
 

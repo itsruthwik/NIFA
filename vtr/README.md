@@ -2,7 +2,7 @@
 
 | file | what it is |
 |---|---|
-| `arch/nl_dpe_<R>x<C>_auto.xml` | one FPGA architecture per crossbar size of `vtr/space.py`: the `wc` tile holds the `dpe` hard block (its footprint and area from the block's cost model, `sim/nldpe.py`) |
+| `arch/nl_dpe_<R>x<C>_auto.xml` | one FPGA architecture per crossbar size of `vtr/space.py`: the `wc` tile holds the `dpe` hard block (its footprint and area from the block's cost model, `dpe/nldpe.py`) |
 | `space.py` | the crossbar sizes $R \times C$ and the workload shapes, defined once |
 | `gen_arch.py` | writes the arch XMLs from the 128×64 template; `--check` gates them (rules, then planted faults) |
 | `clock.sdc` | the clock constraint every run uses |
