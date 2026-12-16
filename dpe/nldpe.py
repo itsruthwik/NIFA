@@ -10,8 +10,11 @@ product, in one of MODES) as 8 bit planes. This file does not compute those valu
   tile    the block's VTR tile: its pins, its area in MWTA, its width and height in grid cells
 
 The numbers are in nldpe.json beside this file, with their sources. Standard library only.
+
+Run: python3 dpe/nldpe.py --rows 256 --cols 128 [--rows-used N] [--cols-used N] [--mode EXP] [--passes N]
 """
 
+import argparse
 import json
 import math
 from pathlib import Path
@@ -121,3 +124,59 @@ def tile_area_mwta(R, C):
     w, h = tile_shape(R, C)
     return w * h * TILE["mwta_per_cell"]
 
+
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Command line
+# ---------------------------------------------------------------------------------------------------------------------
+def main():
+    ap = argparse.ArgumentParser(description="Timing, energy, area and VTR tile of an R x C NL-DPE block.")
+    ap.add_argument("--rows", type=int, required=True, help="R, crossbar rows")
+    ap.add_argument("--cols", type=int, required=True, help="C, crossbar columns")
+    ap.add_argument("--rows-used", type=int, help="rows in use per pass (default R)")
+    ap.add_argument("--cols-used", type=int, help="columns in use per pass (default C)")
+    ap.add_argument("--mode", choices=MODES, default="REGULAR", help="ACAM operation (the same cost in every mode)")
+    ap.add_argument("--passes", type=int, default=1, help="passes run back to back (default 1)")
+    a = ap.parse_args()
+    R, C = a.rows, a.cols
+    try:
+        rows_used, cols_used = extent(R, C, a.rows_used, a.cols_used)
+    except ValueError as e:
+        ap.error(str(e))
+    if a.passes < 1:
+        ap.error("--passes must be >= 1")
+
+    ready = 0
+    for _ in range(a.passes):
+        last, ready = pass_events(0, ready)
+    cycles = pass_cycles()
+    energy = pass_energy_pj(R, C, rows_used)
+    area = area_um2(R, C)
+
+    print(f"NL-DPE {R} x {C}, P = {P}, mode {a.mode}, rows used {rows_used}, cols used {cols_used}, "
+          f"{a.passes} pass(es)")
+    print("\nTiming (cycles)")
+    print(f"  one pass alone       {cycles['per_pass']}")
+    print(f"  interval             {cycles['interval']}")
+    print(f"  {a.passes} pass(es) total     {last['dpe_done']}  (first input plane to the last dpe_done)")
+    print("\nEnergy per pass (pJ)")
+    for k, v in energy.items():
+        print(f"  {k:<14} {v:10.4f}")
+    print(f"  {a.passes} pass(es) total {energy['total'] * a.passes:10.4f}")
+    print("\nArea (um^2)")
+    for k, v in area.items():
+        print(f"  {k:<14} {v:10.1f}")
+    print(f"  {'total':<14} {sum(area.values()):10.1f}")
+    print("\nVTR tile")
+    print(f"  pins in / out  {pins(R, C)[0]} / {pins(R, C)[1]}")
+    try:
+        w, h = tile_shape(R, C)
+        print(f"  block area     {block_area_mwta(R, C):.0f} MWTA")
+        print(f"  tile           {w} x {h} grid cells, {tile_area_mwta(R, C)} MWTA")
+    except ValueError as e:
+        print(f"  not available: {e}")
+
+
+if __name__ == "__main__":
+    main()
