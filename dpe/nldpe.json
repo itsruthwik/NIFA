@@ -1,0 +1,43 @@
+{
+  "crossbar": {
+    "area_um2_per_cell": 0.175994873046875,
+    "energy_pj_per_cell": 1.9989013671875e-05
+  },
+  "input_buffer": {
+    "area_um2_per_bit": 0.17294921875,
+    "energy_pj_per_byte": 0.00495,
+    "accesses_per_byte": 3
+  },
+  "output_buffer": {
+    "area_um2_per_bit": 0.17294921875,
+    "energy_pj_per_byte": 0.00495,
+    "accesses_per_byte": 2
+  },
+  "acam": {
+    "area_um2_per_col": 162.226171875,
+    "energy_pj_per_col": 0.17091796875
+  },
+  "port": {
+    "energy_pj_per_bit": 0.0012375
+  },
+  "tile": {
+    "control_pins": 7,
+    "status_pins": 5,
+    "pins_per_tile_row": 60,
+    "mwta_per_cell": 66117,
+    "um2_per_mwta": 0.033864,
+    "local_crossbar_um2": {
+      "64": 221.171477274,
+      "128": 679.785877064,
+      "256": 2080.0886326,
+      "512": 7269.61884854
+    }
+  },
+  "sources": {
+    "components": "v2's prices (nl_dpe/area_power.py and v2/sim/spec/simulator.md §4); analytical, never measured hardware truth. The whole array fires every pass: the cells once per input plane, the ACAM once on every column",
+    "buffers": "user 2026-10-27: the input buffer holds one plane (R bits), the output buffer the C outputs of P bits; 1.38359375 um^2 per 8-bit entry (area_power.py: 0.0003542 mm^2 per 256 entries; 8 bits per entry, the NL-DPE paper) = 0.17294921875 um^2 per bit. Accesses per byte (Azure-Lily nn/): input = external-buffer write + read and the internal write; output = write + read",
+    "port": "the row-parallel interface (2026-10-22; priced 2026-10-23, user): R bits in and C bits out per cycle, P planes per pass; the price per bit is the block-RAM access price (0.0495 pJ) per bit of its 40-bit port",
+    "tile": "the row-parallel tile (local/dse/stage1/docs/experiment.md §5.1, user 2026-10-22; buffers and no DAC, user 2026-10-27): H = ceil(max(R + control_pins, C + status_pins) / pins_per_tile_row); W = ceil((logic + local crossbar) / (H x mwta_per_cell)); one grid cell = the routing-aware CLB tile, 2239 um^2; um2_per_mwta from nl_dpe/area_power.py:27",
+    "local_crossbar_um2": "COFFE row-parallel sweep, coffe_flow_22nm/sweep_summary_full.csv column total_um2 (commit 0a750e4): the local input crossbar + its select SRAM for R + 7 inputs; COFFE ecde3effd352e5b2ba89d17c1e4cbd620b369eca, ERF_MAX_ITERATIONS 4, -a 1 -d 2 -hi 100, TensorSlices 22 nm constants (channel width 320); runs work/dpe_full_R{R}_C64"
+  }
+}
